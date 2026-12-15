@@ -8,11 +8,11 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.5 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.6 Beta – derzeit im Praxistest.
 
 ## Funktionen
 
-- Beliebig viele eigene Aufgabenlisten, direkt oben in der Seitenleiste. Reihenfolge per Drag & Drop oder über die Schaltfläche ↕ neben „Neue Liste“ ändern. Manuelle Reihenfolge wird mit Dropbox abgeglichen (ab Version 0.4.5).
+- Beliebig viele eigene Aufgabenlisten, direkt unter „Neue Liste“ in der Seitenleiste. Reihenfolge per Drag & Drop oder über die Schaltfläche ↕ neben „Neue Liste“ ändern. Manuelle Reihenfolge wird mit Dropbox abgeglichen (ab Version 0.4.5).
 - Aufgaben erstellen, bearbeiten, verschieben, abhaken und löschen.
 - Aufgaben mit einem Stern als wichtig markieren.
 - Standardlisten „Mein Tag“, „Wichtig“ und „Aufgaben“ am unteren Rand der Seitenleiste.
