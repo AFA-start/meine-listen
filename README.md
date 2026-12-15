@@ -1,34 +1,153 @@
 # Meine Listen
 
-Schlanke, installierbare Aufgabenverwaltung für Windows, Linux, macOS, iOS und Android. MIT-Lizenz.
+**Deine Aufgaben. Deine Listen. Deine Daten.**
 
-## Installation
+Meine Listen ist eine schlanke, kostenlose Open-Source-Aufgabenverwaltung mit einer an Microsoft To Do (ehemals Wunderlist) angelehnten Oberfläche. Sie konzentriert sich auf das Wesentliche: Listen anlegen, Aufgaben erfassen, priorisieren und abhaken – ohne unnötig komplizierte Projektverwaltung.
 
-GitHub Pages aus dem Branch `main`, Ordner `/ (root)`, aktivieren. App unter https://afa-start.github.io/meine-listen/index.html öffnen. In Einstellungen → Dropbox-Synchronisierung den eigenen Dropbox-App-Key einmalig eingeben und anmelden.
-1. App bei Dropbox registrieren
-Öffne diese Seite und melde dich mit deinem Dropbox-Konto an: https://www.dropbox.com/developers/apps/create?utm_source=chatgpt.com
+Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iPadOS und Android. Ein eigener Server ist nicht erforderlich. Die Synchronisierung über Dropbox ist optional.
 
-Dropbox App Console – Create App
+[**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-Wähle dort folgende Einstellungen:
-1. Choose an API
-Scoped access
+**Entwicklungsstand:** 0.4.3 Beta – derzeit im Praxistest.
 
-2. Choose the type of access you need
-App folder
-Full Dropbox
+## Funktionen
 
-Damit erhält unsere App nur Zugriff auf ihren eigenen Ordner, nicht auf deine übrigen Dropbox-Dateien.3. Name your app
-Meine Listen AFA
+- Beliebig viele eigene Aufgabenlisten, direkt oben in der Seitenleiste.
+- Aufgaben erstellen, bearbeiten, verschieben, abhaken und löschen.
+- Aufgaben mit einem Stern als wichtig markieren.
+- Standardlisten „Mein Tag“, „Wichtig“ und „Aufgaben“ am unteren Rand der Seitenleiste.
+- Erledigte Aufgaben ein- und ausblenden, Aufgaben suchen und sortieren.
+- Individuelle Farben und eigene Hintergrundbilder pro Liste.
+- Helle und dunkle Darstellung.
+- Lokale Datenspeicherung und Offline-Nutzung nach dem ersten vollständigen Laden.
+- JSON-Export und -Import zur Datensicherung.
+- Optionale geräteübergreifende Dropbox-Synchronisierung, einschließlich Hintergrundbildern.
 
-Zur Dropbox-App-Registrierung 
-Klicke anschließend bei Dropbox auf Create app.
-2. Zugriffsrechte festlegen
-Wechsle zur Registerkarte Permissions. Aktiviere dort genau diese drei Berechtigungen:
-Files and folders[x] files.metadata.read
-[x] files.content.read
-[x] files.content.write
+Auf komplexe Terminplanung, Erinnerungen, ausführliche Aufgabenbeschreibungen und Unteraufgaben wird derzeit bewusst verzichtet.
 
-Speichere die Einstellungen über Submit.
+## App starten und installieren
 
-Details und Beta-Einschränkungen: [SYNC.md](SYNC.md).
+Öffne zunächst **[Meine Listen](https://afa-start.github.io/meine-listen/index.html)** im Browser. Du kannst sofort mit der Aufgabenverwaltung beginnen, auch ohne Dropbox-Konto und ohne App-Installation.
+
+Wenn du Meine Listen lieber wie ein eigenständiges Programm starten möchtest, installiere die Web-App:
+
+| Betriebssystem | Installation |
+| --- | --- |
+| Windows 11 | In Edge oder Chrome öffnen und über das Browsermenü als App installieren. |
+| Linux | In Chrome, Chromium oder Edge öffnen und die angebotene Installationsfunktion nutzen. |
+| macOS | In Safari „Zum Dock hinzufügen“ wählen (sofern verfügbar) oder einen Chromium-Browser verwenden. |
+| iOS / iPadOS | In Safari öffnen, das Teilen-Menü aufrufen und „Zum Home-Bildschirm“ wählen. |
+| Android | In Chrome öffnen und im Menü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen. |
+
+Die Bezeichnung der Menüpunkte kann je nach Browser und Version abweichen. Die App wird nicht über einen App-Store verteilt. Ohne Installation bleibt sie als normale Website nutzbar.
+
+## Synchronisierung mit Dropbox (optional)
+
+Wenn du deine Aufgaben auf mehreren Geräten nutzen möchtest, kannst du ein vorhandenes Dropbox-Konto verwenden. Die Daten bleiben im privaten Anwendungsordner deines Kontos. Für den ersten Start ist eine einmalige App-Registrierung bei Dropbox nötig; ein kostenloses Dropbox-Konto genügt grundsätzlich.
+
+### 1. Dropbox-App registrieren
+
+Öffne die [Dropbox App Console](https://www.dropbox.com/developers/apps/create) und melde dich an. Wähle:
+
+| Einstellung | Auswahl |
+| --- | --- |
+| Choose an API | Scoped access |
+| Choose the type of access you need | **App folder** (nicht Full Dropbox) |
+| Name your app | Einen eindeutigen Namen deiner Wahl, z. B. „Meine Listen“ mit einem persönlichen Namenszusatz |
+
+Klicke auf **Create app**.
+
+### 2. Berechtigungen festlegen
+
+Wechsle in der App Console zu **Permissions** und aktiviere unter „Files and folders“:
+
+- `files.metadata.read`
+- `files.content.read`
+- `files.content.write`
+
+Speichere die Einstellungen über **Submit**. Die App benötigt keinen Zugriff auf deine übrigen Dropbox-Dateien.
+
+### 3. Weiterleitungsadresse eintragen
+
+Wechsle zu **Settings → OAuth 2 → Redirect URIs**. Füge exakt diese Adresse hinzu und bestätige mit **Add**:
+
+```text
+https://afa-start.github.io/meine-listen/index.html
+```
+
+Die Adresse gilt für die hier gehostete Version. Bei einer eigenen Bereitstellung musst du stattdessen deren vollständige URL mit `index.html` registrieren.
+
+### 4. App-Key in Meine Listen eintragen
+
+Kopiere aus **Settings** den **App key** (nicht das App secret).
+
+1. Öffne [Meine Listen](https://afa-start.github.io/meine-listen/index.html).
+2. Klicke auf das Zahnrad und anschließend auf **Dropbox-Synchronisierung**.
+3. Trage deinen App-Key ein und klicke auf **Mit Dropbox anmelden**.
+4. Melde dich direkt bei Dropbox an und bestätige den angeforderten Zugriff.
+
+Der App-Key wird lokal auf dem Gerät gespeichert. Auf weiteren Geräten verwendest du denselben App-Key und dasselbe Dropbox-Konto. Die Registrierung selbst ist nicht erneut nötig.
+
+### So funktioniert der Abgleich
+
+Änderungen werden sofort lokal gespeichert. Bei geöffneter, sichtbarer App erfolgt der Cloud-Abgleich automatisch etwa alle 30 Sekunden, nach lokalen Änderungen auch früher. Über die Einstellungen kannst du ihn manuell anstoßen. Links unten zeigt die App den Dropbox-Status und den Zeitpunkt des letzten erfolgreichen Abgleichs an.
+
+Statt einer ständig überschriebenen zentralen Datei verwendet Meine Listen einzelne JSON-Änderungsdateien. Die App führt Änderungen verschiedener Geräte zusammen. Bei einer gleichzeitigen Änderung desselben Aufgabenfelds entscheidet eine deterministische Versionskennung.
+
+Offline vorgenommene Änderungen werden nach Wiederherstellung der Verbindung übertragen, sofern die Dropbox-Anmeldung noch gültig ist. Weitere Details: [SYNC.md](SYNC.md).
+
+## Datenschutz und Sicherheit
+
+- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
+- **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
+- Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
+- Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Im aktuellen Quellcode ist kein App-Key voreingestellt.
+- Zugriffstokens werden im Sitzungsspeicher des Browsers gehalten. Eine erneute Anmeldung kann erforderlich sein.
+- Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
+
+## Beta-Status und bekannte Einschränkungen
+
+Meine Listen befindet sich noch in der Erprobung. Die erste Dropbox-Anmeldung und ein geräteübergreifender Synchronisierungstest waren nach Rückmeldung des Anwenders erfolgreich. Eine vollständige Testmatrix für alle Betriebssysteme und Browser liegt noch nicht vor.
+
+- Bei geschlossener App ist keine automatische Hintergrundsynchronisierung garantiert.
+- Verwende möglichst nur ein App-Fenster pro Gerät.
+- Der JSON-Import ersetzt den lokalen Aufgabenbestand und kann auch Löschungen synchronisieren. Vorher sichern; für einen normalen Gerätewechsel genügt der Dropbox-Abgleich.
+- Änderungsdateien werden derzeit nicht automatisch zusammengefasst. Bitte nicht einzeln löschen oder manuell bearbeiten.
+- Hintergrundbilder beanspruchen lokalen Speicherplatz. Die verfügbare Kapazität hängt vom Browser ab.
+
+## Eigene Version betreiben und entwickeln
+
+Die App besteht aus HTML, CSS und JavaScript und benötigt für den Betrieb keinen Build-Prozess und keine externen Programmbibliotheken.
+
+```bash
+git clone https://github.com/AFA-start/meine-listen.git
+cd meine-listen
+python3 -m http.server 8000
+```
+
+Für den lokalen Test öffne `http://localhost:8000/index.html`. Für die Dropbox-Anmeldung ist eine passende registrierte Redirect-URI erforderlich. Für die reguläre Bereitstellung empfiehlt sich HTTPS, beispielsweise über GitHub Pages (Branch `main`, Ordner `/ (root)`).
+
+| Datei | Aufgabe |
+| --- | --- |
+| `index.html` | Benutzeroberfläche und Aufgabenverwaltung |
+| `dropbox.js` | Dropbox-Anmeldung und Synchronisierung |
+| `sync-core.js` | Zusammenführen von Änderungen |
+| `manifest.webmanifest`, `sw.js` | Installation als PWA und Offline-Funktion |
+| `test-sync.cjs` | Automatisierte Tests der Zusammenführungslogik |
+| `SYNC.md` | Technische Dokumentation der Synchronisierung |
+
+Mit installiertem Node.js lässt sich der lokale Merge-Test starten:
+
+```bash
+node test-sync.cjs
+```
+
+## Feedback und Mitarbeit
+
+Fehlerberichte und Verbesserungsvorschläge sind willkommen. Lege dafür ein [GitHub-Issue](https://github.com/AFA-start/meine-listen/issues) an. Bei Fehlern helfen die App-Version, Betriebssystem und Browser, eine kurze Beschreibung der Schritte und gegebenenfalls ein Screenshot. Bitte keine privaten Aufgaben, App-Secrets oder Zugriffstokens veröffentlichen.
+
+Auch Pull Requests sind willkommen. Ziel bleibt eine unkomplizierte, übersichtliche Aufgabenverwaltung.
+
+## Lizenz
+
+Meine Listen steht unter der [MIT-Lizenz](LICENSE). Das Projekt ist eigenständig und steht in keiner Verbindung zu Microsoft oder Dropbox.
