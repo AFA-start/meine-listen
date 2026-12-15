@@ -8,11 +8,11 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.4 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.5 Beta – derzeit im Praxistest.
 
 ## Funktionen
 
-- Beliebig viele eigene Aufgabenlisten, direkt oben in der Seitenleiste.
+- Beliebig viele eigene Aufgabenlisten, direkt oben in der Seitenleiste. Reihenfolge per Drag & Drop oder über die Schaltfläche ↕ neben „Neue Liste“ ändern. Manuelle Reihenfolge wird mit Dropbox abgeglichen (ab Version 0.4.5).
 - Aufgaben erstellen, bearbeiten, verschieben, abhaken und löschen.
 - Aufgaben mit einem Stern als wichtig markieren.
 - Standardlisten „Mein Tag“, „Wichtig“ und „Aufgaben“ am unteren Rand der Seitenleiste.
@@ -92,6 +92,8 @@ Der App-Key wird lokal auf dem Gerät gespeichert. Auf weiteren Geräten verwend
 ### So funktioniert der Abgleich
 
 Änderungen werden sofort lokal gespeichert. Bei geöffneter, sichtbarer App erfolgt der Cloud-Abgleich automatisch etwa alle 30 Sekunden, nach lokalen Änderungen auch früher. Über die Einstellungen kannst du ihn manuell anstoßen. Links unten zeigt die App den Dropbox-Status und den Zeitpunkt des letzten erfolgreichen Abgleichs an.
+
+Die manuelle Listenreihenfolge wird separat in JSON-Dateien mit dem Präfix `ml-order-` synchronisiert. Alle Geräte sollten dafür Version 0.4.5 oder neuer verwenden. Bei konkurrierenden Sortierungen gewinnt eine deterministische Versionskennung. Noch nicht in der Reihenfolge enthaltene Listen werden angehängt.
 
 Statt einer ständig überschriebenen zentralen Datei verwendet Meine Listen einzelne JSON-Änderungsdateien. Die App führt Änderungen verschiedener Geräte zusammen. Bei einer gleichzeitigen Änderung desselben Aufgabenfelds entscheidet eine deterministische Versionskennung.
 
