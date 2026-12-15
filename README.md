@@ -32,8 +32,3 @@ Files and folders[x] files.metadata.read
 Speichere die Einstellungen über Submit.
 
 Details und Beta-Einschränkungen: [SYNC.md](SYNC.md).
-
-
-## Tests
-
-`node test-sync.cjs` prüft die Zusammenführung. Live-Tests mit Dropbox und auf den Zielplattformen stehen noch aus.
