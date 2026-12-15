@@ -4,7 +4,7 @@ Schlanke, installierbare Aufgabenverwaltung für Windows, Linux, macOS, iOS und 
 
 ## Installation
 
-GitHub Pages aus dem Branch `main`, Ordner `/ (root)`, aktivieren. App unter https://afa-start.github.io/meine-listen/index.html öffnen. Dropbox-App-Key ist vorkonfiguriert. In Einstellungen → Dropbox-Synchronisierung anmelden. Details und Beta-Einschränkungen: [SYNC.md](SYNC.md).
+GitHub Pages aus dem Branch `main`, Ordner `/ (root)`, aktivieren. App unter https://afa-start.github.io/meine-listen/index.html öffnen. In Einstellungen → Dropbox-Synchronisierung den eigenen Dropbox-App-Key einmalig eingeben und anmelden. Bereits eingerichtete Geräte behalten ihre lokale Konfiguration. Details und Beta-Einschränkungen: [SYNC.md](SYNC.md).
 
 Keine persönlichen Aufgaben, Zugriffstokens oder App-Secrets im Repository speichern.
 
