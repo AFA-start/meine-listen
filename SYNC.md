@@ -1,4 +1,4 @@
-# Dropbox-Synchronisierung (0.4.6 Beta)
+# Dropbox-Synchronisierung (0.4.7 Beta)
 
 ## Einrichtung
 
@@ -16,3 +16,6 @@ Die Dateien liegen im privaten Dropbox-Anwendungsordner. Die App speichert unver
 Lokale Merge-Tests und JavaScript-Syntax; echte Dropbox-Anmeldung, CORS, PWA-Installation und Mehrgeräte-Sync noch nicht live getestet. Vor produktiver Nutzung mit Testdaten prüfen.
 
 Dokumentation: https://developers.dropbox.com/oauth-guide und https://www.dropbox.com/developers/documentation/http/documentation
+
+
+Lokale externe Sicherungen ab 0.4.7: siehe README.md. Dropbox ist eine Synchronisierung, kein Ersatz für unabhängige Backups.
