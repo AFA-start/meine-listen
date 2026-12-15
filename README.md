@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.3 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.4 Beta – derzeit im Praxistest.
 
 ## Funktionen
 
@@ -20,7 +20,8 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 - Individuelle Farben und eigene Hintergrundbilder pro Liste.
 - Helle und dunkle Darstellung.
 - Lokale Datenspeicherung und Offline-Nutzung nach dem ersten vollständigen Laden.
-- JSON-Export und -Import zur Datensicherung.
+- JSON-Export und -Import zur Datensicherung, mit wahlweisem Zusammenführen oder Ersetzen.
+- Optionales PowerShell-Werkzeug für den Umstieg von Microsoft To Do.
 - Optionale geräteübergreifende Dropbox-Synchronisierung, einschließlich Hintergrundbildern.
 
 Auf komplexe Terminplanung, Erinnerungen, ausführliche Aufgabenbeschreibungen und Unteraufgaben wird derzeit bewusst verzichtet.
@@ -96,6 +97,38 @@ Statt einer ständig überschriebenen zentralen Datei verwendet Meine Listen ein
 
 Offline vorgenommene Änderungen werden nach Wiederherstellung der Verbindung übertragen, sofern die Dropbox-Anmeldung noch gültig ist. Weitere Details: [SYNC.md](SYNC.md).
 
+## Umstieg von Microsoft To Do
+
+Mit dem optionalen Exportskript kannst du deine Microsoft-To-Do-Listen und Aufgaben in Meine Listen übernehmen. Das Skript nutzt die offizielle Microsoft Graph API mit ausschließlich lesendem Zugriff (`Tasks.Read`). Es benötigt keine eigene App-Registrierung, sofern Microsoft die Anmeldung über die Standardanwendung von Microsoft Graph PowerShell für dein Konto zulässt.
+
+### Export unter Windows
+
+1. Installiere bei Bedarf [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) und öffne PowerShell 7 (nicht die ältere Windows PowerShell 5.1).
+2. Lade [Export-Microsoft-ToDo.ps1](https://github.com/AFA-start/meine-listen/blob/main/Export-Microsoft-ToDo.ps1) über die Download-Funktion von GitHub herunter und wechsle in PowerShell in das Download-Verzeichnis.
+3. Installiere einmalig das offizielle Graph-Authentifizierungsmodul und starte das Skript:
+
+```powershell
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -MinimumVersion 2.37.0
+Unblock-File -LiteralPath .\Export-Microsoft-ToDo.ps1
+.\Export-Microsoft-ToDo.ps1
+```
+
+Melde dich bei Microsoft mit dem Konto an, das du in Microsoft To Do verwendest. Bestätige den Lesezugriff auf deine Aufgaben. Das Skript erstellt `Meine-Listen-Import.json` im aktuellen Verzeichnis. Es verändert keine Daten in Microsoft To Do. Die Exportdatei enthält persönliche Daten: Bitte nicht in GitHub hochladen.
+
+Falls die Standardanmeldung fehlschlägt, kannst du für ein privates Microsoft-Konto `-TenantId consumers` ausprobieren. Alternativ unterstützt das Skript `-DeviceCode`, soweit Microsoft diese Anmeldemethode für das Konto zulässt. Ein erneuter Export benötigt einen anderen Dateinamen (`-OutputPath`) oder ausdrücklich `-Force`.
+
+### Import in Meine Listen
+
+1. Wenn du Dropbox nutzt, führe zunächst einen Abgleich durch und sichere deinen aktuellen Datenbestand über **Einstellungen → Daten exportieren (JSON)**.
+2. Öffne **Einstellungen → Daten importieren (JSON)** und wähle `Meine-Listen-Import.json`.
+3. Prüfe die angezeigte Zahl neuer Listen und Aufgaben.
+4. Wähle **Vorhandene Daten behalten (zusammenführen)**. Bereits vorhandene IDs werden nicht überschrieben; wiederholte Importe derselben Microsoft-IDs erzeugen keine Duplikate. Neu erzeugte IDs (beispielsweise nach dem Verschieben einer Aufgabe in eine andere Microsoft-Liste) können dennoch zu einem weiteren Eintrag führen. Identisch benannte, unabhängig angelegte Aufgaben werden bewusst nicht automatisch zusammengelegt.
+5. Bei aktivierter Dropbox-Synchronisierung werden die neuen Einträge nach dem Import abgeglichen.
+
+Die Standardliste von Microsoft wird auf „Aufgaben“ abgebildet; eigene Listen, Aufgabentitel, Erledigt-Status, Wichtigkeit und Erstellungsdatum werden übernommen. Farben sind zunächst blau. Termine, Erinnerungen, „Mein Tag“, Notizen, Unteraufgaben, Anhänge und sonstige Zusatzinformationen werden nicht übertragen. Überlange Titel oder Listennamen werden mit Warnung gekürzt. Bereits synchronisiert gelöschte IDs werden beim Zusammenführen nicht wiederhergestellt.
+
+Der Export ist ein einmaliger Umzug, keine laufende Synchronisierung mit Microsoft To Do. Der Import ist automatisiert mit Testdaten geprüft; ein Live-Test der Microsoft-Anmeldung und des PowerShell-Exports steht noch aus.
+
 ## Datenschutz und Sicherheit
 
 - **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
@@ -111,7 +144,7 @@ Meine Listen befindet sich noch in der Erprobung. Die erste Dropbox-Anmeldung un
 
 - Bei geschlossener App ist keine automatische Hintergrundsynchronisierung garantiert.
 - Verwende möglichst nur ein App-Fenster pro Gerät.
-- Der JSON-Import ersetzt den lokalen Aufgabenbestand und kann auch Löschungen synchronisieren. Vorher sichern; für einen normalen Gerätewechsel genügt der Dropbox-Abgleich.
+- Der JSON-Import bietet Zusammenführen und Ersetzen. Nur beim Ersetzen können vorhandene Einträge gelöscht und diese Löschungen synchronisiert werden. Vorher sichern; für einen normalen Gerätewechsel genügt der Dropbox-Abgleich.
 - Änderungsdateien werden derzeit nicht automatisch zusammengefasst. Bitte nicht einzeln löschen oder manuell bearbeiten.
 - Hintergrundbilder beanspruchen lokalen Speicherplatz. Die verfügbare Kapazität hängt vom Browser ab.
 
@@ -134,12 +167,15 @@ Für den lokalen Test öffne `http://localhost:8000/index.html`. Für die Dropbo
 | `sync-core.js` | Zusammenführen von Änderungen |
 | `manifest.webmanifest`, `sw.js` | Installation als PWA und Offline-Funktion |
 | `test-sync.cjs` | Automatisierte Tests der Zusammenführungslogik |
+| `import-core.js`, `test-import.cjs` | JSON-Import und automatisierte Importtests |
+| `Export-Microsoft-ToDo.ps1` | Read-only-Export aus Microsoft To Do |
 | `SYNC.md` | Technische Dokumentation der Synchronisierung |
 
 Mit installiertem Node.js lässt sich der lokale Merge-Test starten:
 
 ```bash
 node test-sync.cjs
+node test-import.cjs
 ```
 
 ## Feedback und Mitarbeit
