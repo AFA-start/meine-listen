@@ -4,7 +4,7 @@ function createDropboxSync(adapter){
 const core=globalThis.ListSyncCore, authKey='ml-db-auth-v1', cfgKey='ml-db-client-v1', pkceKey='ml-db-pkce-v1';
 const api='https://api.dropboxapi.com/2/', content='https://content.dropboxapi.com/2/', redirect=location.origin+(location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname), scope='files.metadata.read files.content.read files.content.write';
 const uuid=()=>crypto.randomUUID(), read=(s,k)=>{try{return JSON.parse(s.getItem(k)||'null')}catch{return null}}, copy=x=>JSON.parse(JSON.stringify(x));
-let meta=adapter.load()||{provider:'dropbox',map:{},clock:0,pending:[],seen:{},account:null}, before=copy(adapter.get()), token=read(sessionStorage,authKey), client=localStorage.getItem(cfgKey)||'vyztncwcmp6znz1', busy=false,timer,status='Nicht verbunden';
+let meta=adapter.load()||{provider:'dropbox',map:{},clock:0,pending:[],seen:{},account:null}, before=copy(adapter.get()), token=read(sessionStorage,authKey), client=localStorage.getItem(cfgKey)||token?.client||(meta.provider==='dropbox'&&meta.account?meta.account.split(':')[0]:''), busy=false,timer,status='Nicht verbunden';
 const notify=s=>{status=s;adapter.status(s)};
 function commit(next,s){adapter.persist(s,next);meta=next;before=copy(s);}
 function capture(s){const next=copy(meta),d=core.diff(before,s,next.clock,uuid());core.merge(next.map,d.ops);next.clock=d.clock;next.pending=[...new Set([...next.pending,...d.ops.map(core.key)])];commit(next,s);if(d.ops.length&&token){clearTimeout(timer);timer=setTimeout(sync,900);}return true;}
