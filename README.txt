@@ -1,10 +1,10 @@
-MEINE LISTEN – Version 0.4.1 Beta (MIT)
+MEINE LISTEN – Version 0.4.2 Beta (MIT)
 
 Windows, Linux, macOS, iOS/iPadOS, Android: installierbare Progressive Web App.
 Schnelltest: index.html im Browser öffnen; lokale Speicherung ist bei file:// browserabhängig. Empfohlen: HTTPS oder lokaler Test via python -m http.server 8000 und http://localhost:8000/index.html .
 
 Installation: Inhalt dieses Verzeichnisses auf HTTPS-Webserver (z.B. GitHub Pages) laden. Unter Linux/Windows Chrome, Chromium oder Edge öffnen und App installieren, sofern der Browser dies anbietet. Unter macOS Safari zum Dock hinzufügen oder Chromium-Browser installieren. iOS: Safari → Teilen → Zum Home-Bildschirm. Android: Chrome → App installieren. Nach vollständigem Laden auch offline nutzbar. Keine nativen Store-Pakete.
 
-Listen oben, Standardlisten unten, eigene Hintergrundbilder, Aufgaben abhaken und markieren. Mein Tag zeigt für das aktuelle Datum markierte Aufgaben. Aufgaben bleiben in der ursprünglichen Liste. Einstellungen: JSON-Export und -Import (ersetzt vorhandene Daten). Regelmäßig sichern. Kein Zugriff durch Microsoft oder GitHub auf Aufgaben über den öffentlichen Quellcode. Cloud-Synchronisierung optional mit Dropbox, siehe SYNC.md. Dropbox-App-Registrierung und Live-Test noch erforderlich. Keine Veröffentlichung durch dieses Paket.
+Listen oben, Standardlisten unten, eigene Hintergrundbilder, Aufgaben abhaken und markieren. Mein Tag zeigt für das aktuelle Datum markierte Aufgaben. Aufgaben bleiben in der ursprünglichen Liste. Einstellungen: JSON-Export und -Import (ersetzt vorhandene Daten). Regelmäßig sichern. Kein Zugriff durch Microsoft oder GitHub auf Aufgaben über den öffentlichen Quellcode. Cloud-Synchronisierung optional mit Dropbox, siehe SYNC.md. Eigener Dropbox-App-Key erforderlich; er wird nur lokal gespeichert. Bestehende Konfigurationen bleiben erhalten. Keine Veröffentlichung durch dieses Paket.
 
 Lizenz: MIT, siehe LICENSE. Eigenständiges Projekt, keine Microsoft-App.
