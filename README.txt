@@ -1,4 +1,4 @@
-MEINE LISTEN – Version 0.4.2 Beta (MIT)
+MEINE LISTEN – Version 0.4.3 Beta (MIT)
 
 Windows, Linux, macOS, iOS/iPadOS, Android: installierbare Progressive Web App.
 Schnelltest: index.html im Browser öffnen; lokale Speicherung ist bei file:// browserabhängig. Empfohlen: HTTPS oder lokaler Test via python -m http.server 8000 und http://localhost:8000/index.html .
