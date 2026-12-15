@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.6 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.7 Beta – derzeit im Praxistest.
 
 ## Funktionen
 
@@ -21,6 +21,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 - Helle und dunkle Darstellung.
 - Lokale Datenspeicherung und Offline-Nutzung nach dem ersten vollständigen Laden.
 - JSON-Export und -Import zur Datensicherung, mit wahlweisem Zusammenführen oder Ersetzen.
+- Optionale automatische lokale Sicherung in einen gewählten Ordner (unterstützte Browser), Schutz vor automatischer Speicherbereinigung und Backup-Hinweis.
 - Optionales PowerShell-Werkzeug für den Umstieg von Microsoft To Do.
 - Optionale geräteübergreifende Dropbox-Synchronisierung, einschließlich Hintergrundbildern.
 
@@ -130,6 +131,14 @@ Falls die Standardanmeldung fehlschlägt, kannst du für ein privates Microsoft-
 Die Standardliste von Microsoft wird auf „Aufgaben“ abgebildet; eigene Listen, Aufgabentitel, Erledigt-Status, Wichtigkeit und Erstellungsdatum werden übernommen. Farben sind zunächst blau. Termine, Erinnerungen, „Mein Tag“, Notizen, Unteraufgaben, Anhänge und sonstige Zusatzinformationen werden nicht übertragen. Überlange Titel oder Listennamen werden mit Warnung gekürzt. Bereits synchronisiert gelöschte IDs werden beim Zusammenführen nicht wiederhergestellt.
 
 Der Export ist ein einmaliger Umzug, keine laufende Synchronisierung mit Microsoft To Do. Der Import ist automatisiert mit Testdaten geprüft; ein Live-Test der Microsoft-Anmeldung und des PowerShell-Exports steht noch aus.
+
+## Lokale Datensicherung ohne Cloud
+
+Unter **Einstellungen → Lokale Datensicherung** kannst du dauerhaften Browserspeicher anfordern und einen Sicherungsordner auswählen. Unterstützte Chromium-Browser (z. B. Chrome und Edge auf Windows und Linux) können nach Freigabe des Ordners bei Änderungen automatisch eine neue JSON-Sicherungsdatei anlegen. Ältere Sicherungen bleiben erhalten. Die App löscht keine Dateien; räume alte Sicherungen bei Bedarf selbst auf.
+
+Der Ordnerzugriff kann nach einem Neustart eine erneute Freigabe erfordern. Die Sicherung läuft nur bei geöffneter App. Auf Browsern ohne File System Access API, insbesondere Safari auf iOS, stehen der manuelle JSON-Export und Dropbox zur Verfügung. Die App zeigt einen dezenten Hinweis, wenn keine aktuelle automatische Sicherung oder kürzlich erfolgreiche Dropbox-Synchronisierung bekannt ist. Ein manueller Download wird nicht als nachgewiesene Sicherung gewertet.
+
+Der dauerhafte Browserspeicher schützt, wenn der Browser ihn genehmigt, gegen automatische Bereinigung bei Speicherplatzmangel. Er schützt nicht gegen absichtliches Löschen der Websitedaten oder des Browserprofils. Eine externe JSON-Datei bleibt bei einer solchen Löschung erhalten. Zur Wiederherstellung öffne **Einstellungen → Daten importieren (JSON)**. Die Sicherungsdateien enthalten Aufgaben und Hintergrundbilder, aber keine Dropbox-Zugangsdaten oder Synchronisierungsmetadaten. Sichere den Ordner zusätzlich auf einem anderen Datenträger, wenn du dich gegen einen Festplattendefekt schützen möchtest.
 
 ## Datenschutz und Sicherheit
 
