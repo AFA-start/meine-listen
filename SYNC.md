@@ -1,11 +1,11 @@
-# Dropbox-Synchronisierung (0.4.1 Beta)
+# Dropbox-Synchronisierung (0.4.2 Beta)
 
 ## Einrichtung
 
 1. Den Inhalt dieses Ordners als öffentliche statische Website auf GitHub Pages veröffentlichen (HTTPS). Keine privaten Daten oder Tokens hochladen. Geplante Adresse: https://afa-start.github.io/meine-listen/index.html . Repository → Settings → Pages → Deploy from a branch → main / root.
 2. Mit dem Dropbox-Konto https://www.dropbox.com/developers/apps aufrufen und eine App erstellen: Scoped access, **App folder** (nicht Full Dropbox), eindeutiger App-Name.
 3. Unter Permissions `files.metadata.read`, `files.content.read`, `files.content.write` aktivieren und speichern. Unter Settings → OAuth 2 → Redirect URIs die **exakte** App-Adresse `https://afa-start.github.io/meine-listen/index.html` hinzufügen. App key kopieren, kein App secret erforderlich. Dieselbe Adresse auf allen Geräten aufrufen.
-4. In der PWA Einstellungen → Dropbox-Synchronisierung → vorausgefüllten App-Key verwenden → Mit Dropbox anmelden. Auf weiteren Geräten dasselbe Dropbox-Konto nutzen; der öffentliche App-Key ist vorausgefüllt. Vorher JSON-Backup erstellen. Bei Installation als PWA gegebenenfalls im App-Fenster erneut anmelden.
+4. In der PWA Einstellungen → Dropbox-Synchronisierung → eigenen App-Key eingeben → Mit Dropbox anmelden. Auf weiteren Geräten denselben App-Key und dasselbe Dropbox-Konto nutzen. Der App-Key wird lokal gespeichert und ist nicht im öffentlichen Quellcode voreingestellt. Bereits eingerichtete Geräte behalten ihre Konfiguration. App-Key nicht mit App-Secret oder Zugriffstoken verwechseln. Vorher JSON-Backup erstellen. Bei Installation als PWA gegebenenfalls im App-Fenster erneut anmelden.
 
 ## Architektur und Grenzen
 
