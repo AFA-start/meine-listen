@@ -14,7 +14,7 @@ param(
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
-if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication | Where-Object Version -GE ([version]'2.37.0'))) {
+if (-not (Get-Module -ListAvailable -Name Microsoft.Graph.Authentication | Where-Object { $_.Version -ge [version]'2.37.0' })) {
     throw 'Install-Module Microsoft.Graph.Authentication -Scope CurrentUser -MinimumVersion 2.37.0'
 }
 Import-Module Microsoft.Graph.Authentication -MinimumVersion 2.37.0
@@ -37,7 +37,7 @@ function Get-StableId([string]$Kind, [string]$SourceId) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
         $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($SourceId))
-        return ('ms-' + $Kind + '-' + [Convert]::ToHexString($bytes).ToLowerInvariant())
+        return ('ms-' + $Kind + '-' + ([BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()))
     } finally { $sha.Dispose() }
 }
 function Limit-Text([string]$Text, [int]$Limit, [string]$Fallback) {
