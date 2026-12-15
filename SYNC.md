@@ -1,4 +1,4 @@
-# Dropbox-Synchronisierung (0.4.2 Beta)
+# Dropbox-Synchronisierung (0.4.3 Beta)
 
 ## Einrichtung
 
