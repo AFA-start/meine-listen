@@ -1,11 +1,17 @@
-# Dropbox-Synchronisierung (0.4.7 Beta)
+# Dropbox-Synchronisierung (0.4.8 Beta)
 
-## Einrichtung
+## Einrichtung für Anwender
 
-1. Den Inhalt dieses Ordners als öffentliche statische Website auf GitHub Pages veröffentlichen (HTTPS). Keine privaten Daten oder Tokens hochladen. Geplante Adresse: https://afa-start.github.io/meine-listen/index.html . Repository → Settings → Pages → Deploy from a branch → main / root.
-2. Mit dem Dropbox-Konto https://www.dropbox.com/developers/apps aufrufen und eine App erstellen: Scoped access, **App folder** (nicht Full Dropbox), eindeutiger App-Name.
-3. Unter Permissions `files.metadata.read`, `files.content.read`, `files.content.write` aktivieren und speichern. Unter Settings → OAuth 2 → Redirect URIs die **exakte** App-Adresse `https://afa-start.github.io/meine-listen/index.html` hinzufügen. App key kopieren, kein App secret erforderlich. Dieselbe Adresse auf allen Geräten aufrufen.
-4. In der PWA Einstellungen → Dropbox-Synchronisierung → eigenen App-Key eingeben → Mit Dropbox anmelden. Auf weiteren Geräten denselben App-Key und dasselbe Dropbox-Konto nutzen. Der App-Key wird lokal gespeichert und ist nicht im öffentlichen Quellcode voreingestellt. Bereits eingerichtete Geräte behalten ihre Konfiguration. App-Key nicht mit App-Secret oder Zugriffstoken verwechseln. Vorher JSON-Backup erstellen. Bei Installation als PWA gegebenenfalls im App-Fenster erneut anmelden.
+Auf der offiziellen Website https://afa-start.github.io/meine-listen/index.html genügt Einstellungen → Dropbox-Synchronisierung → Mit Dropbox anmelden. Kein eigener App-Key erforderlich. Auf allen Geräten dasselbe Dropbox-Konto verwenden. Vorher JSON-Backup erstellen. Bei Installation als PWA gegebenenfalls im App-Fenster erneut anmelden.
+
+## Eigene Installation oder eigene App-Registrierung
+
+1. App über HTTPS bereitstellen. Keine privaten Daten, App-Secrets oder Tokens veröffentlichen.
+2. In https://www.dropbox.com/developers/apps eine App mit Scoped access und **App folder** erstellen.
+3. Unter Permissions `files.metadata.read`, `files.content.read`, `files.content.write` aktivieren. Unter OAuth 2 die exakte Redirect-URI der eigenen Installation hinzufügen.
+4. App-Key in Einstellungen → Dropbox-Synchronisierung → Erweiterte Einstellungen eingeben und anmelden. Ein App-Secret ist nicht nötig.
+
+Bereits eingerichtete Geräte behalten ihren App-Key. Bei bereits synchronisierten Daten ist der Wechsel auf einen anderen App-Key nur in einem separaten Browser-Kontext vorgesehen, da die Anwendungsordner getrennt sind. Die gemeinsame öffentliche Anwendungskennung ist nur auf der offiziellen GitHub-Pages-Adresse automatisch aktiv. Die Dropbox-App muss für weitere Benutzer freigegeben sein; eine Produktionsfreigabe ist separat erforderlich.
 
 ## Architektur und Grenzen
 
