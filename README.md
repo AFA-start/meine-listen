@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.7 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.8 Beta – derzeit im Praxistest.
 
 ## Funktionen
 
@@ -45,50 +45,15 @@ Die Bezeichnung der Menüpunkte kann je nach Browser und Version abweichen. Die 
 
 ## Synchronisierung mit Dropbox (optional)
 
-Wenn du deine Aufgaben auf mehreren Geräten nutzen möchtest, kannst du ein vorhandenes Dropbox-Konto verwenden. Die Daten bleiben im privaten Anwendungsordner deines Kontos. Für den ersten Start ist eine einmalige App-Registrierung bei Dropbox nötig; ein kostenloses Dropbox-Konto genügt grundsätzlich.
-
-### 1. Dropbox-App registrieren
-
-Öffne die [Dropbox App Console](https://www.dropbox.com/developers/apps/create) und melde dich an. Wähle:
-
-| Einstellung | Auswahl |
-| --- | --- |
-| Choose an API | Scoped access |
-| Choose the type of access you need | **App folder** (nicht Full Dropbox) |
-| Name your app | Einen eindeutigen Namen deiner Wahl, z. B. „Meine Listen“ mit einem persönlichen Namenszusatz |
-
-Klicke auf **Create app**.
-
-### 2. Berechtigungen festlegen
-
-Wechsle in der App Console zu **Permissions** und aktiviere unter „Files and folders“:
-
-- `files.metadata.read`
-- `files.content.read`
-- `files.content.write`
-
-Speichere die Einstellungen über **Submit**. Die App benötigt keinen Zugriff auf deine übrigen Dropbox-Dateien.
-
-### 3. Weiterleitungsadresse eintragen
-
-Wechsle zu **Settings → OAuth 2 → Redirect URIs**. Füge exakt diese Adresse hinzu und bestätige mit **Add**:
-
-```text
-https://afa-start.github.io/meine-listen/index.html
-```
-
-Die Adresse gilt für die hier gehostete Version. Bei einer eigenen Bereitstellung musst du stattdessen deren vollständige URL mit `index.html` registrieren.
-
-### 4. App-Key in Meine Listen eintragen
-
-Kopiere aus **Settings** den **App key** (nicht das App secret).
+Wenn du deine Aufgaben auf mehreren Geräten nutzen möchtest, genügt ein vorhandenes Dropbox-Konto. Die Daten bleiben im privaten Anwendungsordner deines Kontos. Für die offizielle Version ist keine eigene App-Registrierung mehr nötig.
 
 1. Öffne [Meine Listen](https://afa-start.github.io/meine-listen/index.html).
-2. Klicke auf das Zahnrad und anschließend auf **Dropbox-Synchronisierung**.
-3. Trage deinen App-Key ein und klicke auf **Mit Dropbox anmelden**.
-4. Melde dich direkt bei Dropbox an und bestätige den angeforderten Zugriff.
+2. Wähle **Einstellungen → Dropbox-Synchronisierung → Mit Dropbox anmelden**.
+3. Melde dich direkt bei Dropbox an und bestätige den Zugriff.
 
-Der App-Key wird lokal auf dem Gerät gespeichert. Auf weiteren Geräten verwendest du denselben App-Key und dasselbe Dropbox-Konto. Die Registrierung selbst ist nicht erneut nötig.
+Verwende auf weiteren Geräten dasselbe Dropbox-Konto. Bereits eingerichtete Verbindungen behalten ihren bisherigen App-Key. Ein eigener App-Key ist weiterhin über **Erweiterte Einstellungen** möglich, beispielsweise bei einer selbst gehosteten Version. Die Einrichtung für Entwickler steht in [SYNC.md](SYNC.md).
+
+Die gemeinsame App-Registrierung befindet sich derzeit im Dropbox-Entwicklungsmodus; die Anzahl der Nutzer kann daher begrenzt sein. Eine Produktionsfreigabe wird bei Bedarf separat beantragt.
 
 ### So funktioniert der Abgleich
 
@@ -145,7 +110,7 @@ Der dauerhafte Browserspeicher schützt, wenn der Browser ihn genehmigt, gegen a
 - **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
 - **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
 - Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
-- Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Im aktuellen Quellcode ist kein App-Key voreingestellt.
+- Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
 - Zugriffstokens werden im Sitzungsspeicher des Browsers gehalten. Eine erneute Anmeldung kann erforderlich sein.
 - Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
 
