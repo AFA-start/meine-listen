@@ -10,6 +10,10 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 **Entwicklungsstand:** 0.4.8 Beta – derzeit im Praxistest.
 
+![Meine Listen unter Windows – Aufgabenlisten, erledigte Aufgaben und individuelles Hintergrundbild](screenshot.webp)
+
+*Meine Listen als installierte Web-App unter Windows.*
+
 ## Funktionen
 
 - Beliebig viele eigene Aufgabenlisten, direkt unter „Neue Liste“ in der Seitenleiste. Reihenfolge per Drag & Drop oder über die Schaltfläche ↕ neben „Neue Liste“ ändern. Manuelle Reihenfolge wird mit Dropbox abgeglichen (ab Version 0.4.5).
