@@ -14,6 +14,15 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 *Meine Listen als installierte Web-App unter Windows.*
 
+## Datenschutz und Sicherheit
+
+- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
+- **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
+- Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
+- Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
+- Bei dauerhafter Anmeldung speichert die App einen Refresh-Token getrennt von den Aufgabendaten im lokalen Browserspeicher und erneuert kurzlebige Zugriffstokens automatisch. Der Refresh-Token wird nicht in Backups oder Exporten gespeichert. JavaScript derselben Website-Origin kann auf den Browserspeicher zugreifen; nutze diese Option deshalb nur auf vertrauenswürdigen Geräten. Ohne die Option gilt die Anmeldung nur für die Browsersitzung. „Verbindung trennen“ löscht die gespeicherten Zugangsdaten auf diesem Gerät. Den Dropbox-Zugriff kannst du zusätzlich in deinem Dropbox-Konto widerrufen.
+- Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
+
 ## Funktionen
 
 - Beliebig viele eigene Aufgabenlisten, direkt unter „Neue Liste“ in der Seitenleiste. Reihenfolge per Drag & Drop oder über die Schaltfläche ↕ neben „Neue Liste“ ändern. Manuelle Reihenfolge wird mit Dropbox abgeglichen (ab Version 0.4.5).
@@ -108,15 +117,6 @@ Unter **Einstellungen → Lokale Datensicherung** kannst du dauerhaften Browsers
 Der Ordnerzugriff kann nach einem Neustart eine erneute Freigabe erfordern. Die Sicherung läuft nur bei geöffneter App. Auf Browsern ohne File System Access API, insbesondere Safari auf iOS, stehen der manuelle JSON-Export und Dropbox zur Verfügung. Die App zeigt einen dezenten Hinweis, wenn keine aktuelle automatische Sicherung oder kürzlich erfolgreiche Dropbox-Synchronisierung bekannt ist. Ein manueller Download wird nicht als nachgewiesene Sicherung gewertet.
 
 Der dauerhafte Browserspeicher schützt, wenn der Browser ihn genehmigt, gegen automatische Bereinigung bei Speicherplatzmangel. Er schützt nicht gegen absichtliches Löschen der Websitedaten oder des Browserprofils. Eine externe JSON-Datei bleibt bei einer solchen Löschung erhalten. Zur Wiederherstellung öffne **Einstellungen → Daten importieren (JSON)**. Die Sicherungsdateien enthalten Aufgaben und Hintergrundbilder, aber keine Dropbox-Zugangsdaten oder Synchronisierungsmetadaten. Sichere den Ordner zusätzlich auf einem anderen Datenträger, wenn du dich gegen einen Festplattendefekt schützen möchtest.
-
-## Datenschutz und Sicherheit
-
-- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
-- **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
-- Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
-- Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
-- Bei dauerhafter Anmeldung speichert die App einen Refresh-Token getrennt von den Aufgabendaten im lokalen Browserspeicher und erneuert kurzlebige Zugriffstokens automatisch. Der Refresh-Token wird nicht in Backups oder Exporten gespeichert. JavaScript derselben Website-Origin kann auf den Browserspeicher zugreifen; nutze diese Option deshalb nur auf vertrauenswürdigen Geräten. Ohne die Option gilt die Anmeldung nur für die Browsersitzung. „Verbindung trennen“ löscht die gespeicherten Zugangsdaten auf diesem Gerät. Den Dropbox-Zugriff kannst du zusätzlich in deinem Dropbox-Konto widerrufen.
-- Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
 
 ## Beta-Status und bekannte Einschränkungen
 
