@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.8 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.9 Beta – derzeit im Praxistest.
 
 ![Meine Listen unter Windows – Aufgabenlisten, erledigte Aufgaben und individuelles Hintergrundbild](screenshot.webp)
 
@@ -53,7 +53,7 @@ Wenn du deine Aufgaben auf mehreren Geräten nutzen möchtest, genügt ein vorha
 
 1. Öffne [Meine Listen](https://afa-start.github.io/meine-listen/index.html).
 2. Wähle **Einstellungen → Dropbox-Synchronisierung → Mit Dropbox anmelden**.
-3. Melde dich direkt bei Dropbox an und bestätige den Zugriff.
+3. Lasse auf einem eigenen, vertrauenswürdigen Gerät „Auf diesem Gerät angemeldet bleiben“ aktiviert. Melde dich direkt bei Dropbox an und bestätige den Zugriff. Bei einem Update von 0.4.8 oder älter ist dafür einmalig eine neue Anmeldung nötig.
 
 Verwende auf weiteren Geräten dasselbe Dropbox-Konto. Bereits eingerichtete Verbindungen behalten ihren bisherigen App-Key. Ein eigener App-Key ist weiterhin über **Erweiterte Einstellungen** möglich, beispielsweise bei einer selbst gehosteten Version. Die Einrichtung für Entwickler steht in [SYNC.md](SYNC.md).
 
@@ -67,7 +67,7 @@ Die manuelle Listenreihenfolge wird separat in JSON-Dateien mit dem Präfix `ml-
 
 Statt einer ständig überschriebenen zentralen Datei verwendet Meine Listen einzelne JSON-Änderungsdateien. Die App führt Änderungen verschiedener Geräte zusammen. Bei einer gleichzeitigen Änderung desselben Aufgabenfelds entscheidet eine deterministische Versionskennung.
 
-Offline vorgenommene Änderungen werden nach Wiederherstellung der Verbindung übertragen, sofern die Dropbox-Anmeldung noch gültig ist. Weitere Details: [SYNC.md](SYNC.md).
+Offline vorgenommene Änderungen werden nach Wiederherstellung der Verbindung übertragen, sofern der Dropbox-Zugriff nicht widerrufen wurde. Mit dauerhafter Anmeldung werden abgelaufene Zugriffstokens automatisch erneuert. Weitere Details: [SYNC.md](SYNC.md).
 
 ## Umstieg von Microsoft To Do
 
@@ -115,7 +115,7 @@ Der dauerhafte Browserspeicher schützt, wenn der Browser ihn genehmigt, gegen a
 - **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
 - Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
 - Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
-- Zugriffstokens werden im Sitzungsspeicher des Browsers gehalten. Eine erneute Anmeldung kann erforderlich sein.
+- Bei dauerhafter Anmeldung speichert die App einen Refresh-Token getrennt von den Aufgabendaten im lokalen Browserspeicher und erneuert kurzlebige Zugriffstokens automatisch. Der Refresh-Token wird nicht in Backups oder Exporten gespeichert. JavaScript derselben Website-Origin kann auf den Browserspeicher zugreifen; nutze diese Option deshalb nur auf vertrauenswürdigen Geräten. Ohne die Option gilt die Anmeldung nur für die Browsersitzung. „Verbindung trennen“ löscht die gespeicherten Zugangsdaten auf diesem Gerät. Den Dropbox-Zugriff kannst du zusätzlich in deinem Dropbox-Konto widerrufen.
 - Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
 
 ## Beta-Status und bekannte Einschränkungen
@@ -144,6 +144,7 @@ Für den lokalen Test öffne `http://localhost:8000/index.html`. Für die Dropbo
 | --- | --- |
 | `index.html` | Benutzeroberfläche und Aufgabenverwaltung |
 | `dropbox.js` | Dropbox-Anmeldung und Synchronisierung |
+| `test-dropbox.cjs` | Simulierte Tests für Anmeldung und Token-Erneuerung |
 | `sync-core.js` | Zusammenführen von Änderungen |
 | `manifest.webmanifest`, `sw.js` | Installation als PWA und Offline-Funktion |
 | `test-sync.cjs` | Automatisierte Tests der Zusammenführungslogik |
@@ -156,6 +157,7 @@ Mit installiertem Node.js lässt sich der lokale Merge-Test starten:
 ```bash
 node test-sync.cjs
 node test-import.cjs
+node test-dropbox.cjs
 ```
 
 ## Feedback und Mitarbeit
