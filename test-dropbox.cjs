@@ -8,14 +8,14 @@ const response=(status,j)=>({status,ok:status>=200&&status<300,json:async()=>j})
 const grant=()=>({access_token:'access-for-test',refresh_token:'refresh-for-test',account_id:account,expires_in:14400});
 let now=Date.now();
 class Clock extends Date{static now(){return now;}}
-function app({local=storage(),session=storage(),search='',online=true,meta,reply}={}){
+function app({local=storage(),session=storage(),search='',online=true,meta,reply,persistHook}={}){
  let state={lists:[],tasks:[],backgrounds:{},theme:'auto',sort:'new'};
  let savedMeta=meta??null,status='',assigned='',calls=[];
  const location={origin:'https://example.test',pathname:'/index.html',protocol:'https:',search,assign:v=>assigned=v};
  const ctx=vm.createContext({location,history:{replaceState(){}},isSecureContext:true,localStorage:local,sessionStorage:session,crypto,URLSearchParams,TextEncoder,Uint8Array,btoa,Date:Clock,navigator:{onLine:online},window:{addEventListener(){}},document:{hidden:false,addEventListener(){}},setInterval(){},setTimeout(){},clearTimeout(){},
  fetch:async(url,options)=>{calls.push({url,options});if(reply){const r=await reply(url,options);if(r)return r;}if(url.endsWith('/oauth2/token')){const params=options.body;assert.equal(params.get('client_id'),client);assert.equal(params.has('client_secret'),false);if(params.get('grant_type')==='authorization_code')return response(200,grant());assert.equal(params.get('grant_type'),'refresh_token');assert.equal(params.get('refresh_token'),'refresh-for-test');const j=grant();delete j.refresh_token;delete j.account_id;return response(200,j);}if(url.endsWith('/files/list_folder'))return response(200,{entries:[],has_more:false});throw Error('Unexpected mocked request: '+url);}});
  vm.runInContext(core,ctx);vm.runInContext(code,ctx);
- const adapter={load:()=>savedMeta,get:()=>state,valid:()=>true,canApply:()=>true,persist:(s,m)=>{state=s;savedMeta=m;},apply:s=>{state=s;},status:s=>status=s};
+ const adapter={load:()=>savedMeta,get:()=>state,valid:()=>true,canApply:()=>true,persist:(s,m)=>{state=s;savedMeta=m;return persistHook?.(s,m);},apply:s=>{state=s;},status:s=>status=s};
  const sync=ctx.createDropboxSync(adapter);
  return {sync,local,session,calls,ctx,get status(){return status;},get assigned(){return assigned;},get meta(){return savedMeta;},get state(){return state;}};
 }
@@ -49,5 +49,12 @@ function app({local=storage(),session=storage(),search='',online=true,meta,reply
  await k.sync.start();assert.match(k.status,/^Dropbox · /);assert.equal(local.getItem(savedKey),null);assert.ok(session.getItem(authKey));assert.equal(k.sync.remember,false);k.sync.logout();assert.equal(session.getItem(authKey),null);assert.equal(k.status,'Nicht verbunden');
  local.setItem(savedKey,JSON.stringify({refresh:'refresh-for-test',account,client}));const l=app({local,meta:b.meta});await l.sync.start();l.sync.logout();assert.equal(local.getItem(savedKey),null);
  const m=app({local,meta:b.meta});await m.sync.start();assert.equal(m.status,'Nicht verbunden');assert.equal(m.calls.length,0);
- console.log('Dropbox OAuth regression tests passed');
+ // Asynchronous local data storage: never upload until a durable write succeeds.
+ local.setItem(savedKey,JSON.stringify({refresh:'refresh-for-test',account,client}));
+ const pending={...b.meta,map:{'task:test-task:title':['task','test-task','title','test',1,'seed']},pending:['task:test-task:title'],clock:1};
+ let failWrite=true,uploads=0;
+ const n=app({local,meta:pending,persistHook:async()=>{if(failWrite)throw Object.assign(Error('quota'),{name:'QuotaExceededError'});},reply:url=>url.endsWith('/files/upload')?(uploads++,response(200,{})):null});
+ await n.sync.start();assert.match(n.status,/Browserspeicher voll/);assert.equal(uploads,0);assert.equal(n.meta.pending.length,1);
+ failWrite=false;await n.sync.sync();assert.match(n.status,/^Dropbox · /);assert.equal(uploads,1);assert.equal(n.meta.pending.length,0);
+ console.log('Dropbox OAuth and durable-write regression tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

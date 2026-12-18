@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.9 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.4.10 Beta – derzeit im Praxistest.
 
 ![Meine Listen unter Windows – Aufgabenlisten, erledigte Aufgaben und individuelles Hintergrundbild](screenshot.webp)
 
@@ -16,7 +16,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 ## Datenschutz und Sicherheit
 
-- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher.
+- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher (ab 0.4.10 in IndexedDB, bei fehlender Unterstützung weiterhin in LocalStorage).
 - **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
 - Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
 - Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
@@ -32,7 +32,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 - Erledigte Aufgaben ein- und ausblenden, Aufgaben suchen und sortieren.
 - Individuelle Farben und eigene Hintergrundbilder pro Liste.
 - Helle und dunkle Darstellung.
-- Lokale Datenspeicherung und Offline-Nutzung nach dem ersten vollständigen Laden.
+- Lokale Datenspeicherung in IndexedDB (ab 0.4.10) und Offline-Nutzung nach dem ersten vollständigen Laden.
 - JSON-Export und -Import zur Datensicherung, mit wahlweisem Zusammenführen oder Ersetzen.
 - Optionale automatische lokale Sicherung in einen gewählten Ordner (unterstützte Browser), Schutz vor automatischer Speicherbereinigung und Backup-Hinweis.
 - Optionales PowerShell-Werkzeug für den Umstieg von Microsoft To Do.
@@ -112,6 +112,8 @@ Der Export ist ein einmaliger Umzug, keine laufende Synchronisierung mit Microso
 
 ## Lokale Datensicherung ohne Cloud
 
+Ab Version 0.4.10 werden Aufgaben, Hintergrundbilder und der Synchronisierungsstand in der lokalen Browser-Datenbank IndexedDB gespeichert. Beim Update wird der bisherige LocalStorage-Datenbestand automatisch und erst nach erfolgreichem Datenbank-Schreibvorgang übertragen. Dropbox-Anmeldedaten bleiben unverändert. IndexedDB bietet in modernen Browsern erheblich mehr Spielraum als LocalStorage, unterliegt aber weiterhin den Speichergrenzen des Browsers. Bei einem Speicherfehler zeigt die App einen dauerhaften Hinweis: Bitte aktuelle Daten als JSON exportieren und nicht unbedacht die Browserdaten löschen. Wenn die Datenbank nicht zur Verfügung steht, wird der bestehende LocalStorage-Bestand soweit möglich beibehalten. Verwende nach dem Update nur die neue App-Version und schließe andere App-Fenster.
+
 Unter **Einstellungen → Lokale Datensicherung** kannst du dauerhaften Browserspeicher anfordern und einen Sicherungsordner auswählen. Unterstützte Chromium-Browser (z. B. Chrome und Edge auf Windows und Linux) können nach Freigabe des Ordners bei Änderungen automatisch eine neue JSON-Sicherungsdatei anlegen. Ältere Sicherungen bleiben erhalten. Die App löscht keine Dateien; räume alte Sicherungen bei Bedarf selbst auf.
 
 Der Ordnerzugriff kann nach einem Neustart eine erneute Freigabe erfordern. Die Sicherung läuft nur bei geöffneter App. Auf Browsern ohne File System Access API, insbesondere Safari auf iOS, stehen der manuelle JSON-Export und Dropbox zur Verfügung. Die App zeigt einen dezenten Hinweis, wenn keine aktuelle automatische Sicherung oder kürzlich erfolgreiche Dropbox-Synchronisierung bekannt ist. Ein manueller Download wird nicht als nachgewiesene Sicherung gewertet.
@@ -126,7 +128,7 @@ Meine Listen befindet sich noch in der Erprobung. Die erste Dropbox-Anmeldung un
 - Verwende möglichst nur ein App-Fenster pro Gerät.
 - Der JSON-Import bietet Zusammenführen und Ersetzen. Nur beim Ersetzen können vorhandene Einträge gelöscht und diese Löschungen synchronisiert werden. Vorher sichern; für einen normalen Gerätewechsel genügt der Dropbox-Abgleich.
 - Änderungsdateien werden derzeit nicht automatisch zusammengefasst. Bitte nicht einzeln löschen oder manuell bearbeiten.
-- Hintergrundbilder beanspruchen lokalen Speicherplatz. Die verfügbare Kapazität hängt vom Browser ab.
+- Hintergrundbilder beanspruchen lokalen Speicherplatz. IndexedDB verringert die Gefahr einer vollen LocalStorage-Quote, bietet aber keinen unbegrenzten oder garantierten Speicher.
 
 ## Eigene Version betreiben und entwickeln
 
@@ -146,6 +148,7 @@ Für den lokalen Test öffne `http://localhost:8000/index.html`. Für die Dropbo
 | `dropbox.js` | Dropbox-Anmeldung und Synchronisierung |
 | `test-dropbox.cjs` | Simulierte Tests für Anmeldung und Token-Erneuerung |
 | `sync-core.js` | Zusammenführen von Änderungen |
+| `storage-core.js`, `test-storage.cjs` | Lokale Datenbank, Migration und simulierte Speichertests |
 | `manifest.webmanifest`, `sw.js` | Installation als PWA und Offline-Funktion |
 | `test-sync.cjs` | Automatisierte Tests der Zusammenführungslogik |
 | `import-core.js`, `test-import.cjs` | JSON-Import und automatisierte Importtests |
@@ -158,6 +161,7 @@ Mit installiertem Node.js lässt sich der lokale Merge-Test starten:
 node test-sync.cjs
 node test-import.cjs
 node test-dropbox.cjs
+node test-storage.cjs
 ```
 
 ## Feedback und Mitarbeit
