@@ -56,5 +56,13 @@ function app({local=storage(),session=storage(),search='',online=true,meta,reply
  const n=app({local,meta:pending,persistHook:async()=>{if(failWrite)throw Object.assign(Error('quota'),{name:'QuotaExceededError'});},reply:url=>url.endsWith('/files/upload')?(uploads++,response(200,{})):null});
  await n.sync.start();assert.match(n.status,/Browserspeicher voll/);assert.equal(uploads,0);assert.equal(n.meta.pending.length,1);
  failWrite=false;await n.sync.sync();assert.match(n.status,/^Dropbox · /);assert.equal(uploads,1);assert.equal(n.meta.pending.length,0);
+ // Optional private pairing file: create only, no overwrite of a competing group, conditional removal.
+ const group='A'.repeat(43),other='B'.repeat(43);let link=null,uploadsPair=0;
+ const pairApp=app({local,meta:b.meta,reply:(url,opt)=>{
+  if(url.endsWith('/files/download')){assert.equal(JSON.parse(opt.headers['Dropbox-API-Arg']).path,'/ml-reminder-group-v1.json');return link?response(200,{version:1,token:link}):response(409,{error_summary:'path/not_found/'});}
+  if(url.endsWith('/files/upload')){const a=JSON.parse(opt.headers['Dropbox-API-Arg']);assert.equal(a.path,'/ml-reminder-group-v1.json');assert.equal(a.mode,'add');uploadsPair++;if(link)return response(409,{error_summary:'path/conflict/file/'});link=JSON.parse(opt.body).token;return response(200,{});}
+  if(url.endsWith('/files/get_metadata'))return link?response(200,{'.tag':'file',rev:'testrev'}):response(409,{error_summary:'path/not_found/'});
+  if(url.endsWith('/files/delete_v2')){const a=JSON.parse(opt.body);assert.equal(a.path,'/ml-reminder-group-v1.json');assert.equal(a.parent_rev,'testrev');link=null;return response(200,{});}
+ }});await pairApp.sync.start();assert.equal(pairApp.sync.connected,true);assert.equal(await pairApp.sync.readReminderLink(),null);await pairApp.sync.saveReminderLink(group);assert.equal(await pairApp.sync.readReminderLink(),group);await pairApp.sync.saveReminderLink(group);await assert.rejects(pairApp.sync.saveReminderLink(other),/andere Erinnerungsgruppe/);assert.equal(link,group);assert.equal(JSON.stringify(pairApp.meta).includes(group),false);assert.equal(JSON.stringify(pairApp.state).includes(group),false);assert.equal(uploadsPair,3);assert.equal(await pairApp.sync.removeReminderLink(),true);assert.equal(await pairApp.sync.readReminderLink(),null);
  console.log('Dropbox OAuth and durable-write regression tests passed');
 })().catch(e=>{console.error(e);process.exitCode=1;});

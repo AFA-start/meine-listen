@@ -74,4 +74,30 @@ try{
  assert.equal((await call('state',groupB)).status,200);
  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_deliveries').get().n,0);
 }finally{globalThis.fetch=originalFetch;}
+// Public enrollment is disabled until both Turnstile secrets and additive schema exist.
+assert.equal((await call('config')).body.enrollment,'invite');
+assert.equal((await call('config')).body.pairing,true);
+const groupC=randomBytes(32).toString('base64url');
+assert.equal((await call('create',groupC,{challenge:'challenge'})).status,503);
+env.TURNSTILE_SITE_KEY='test-site-key-123';env.TURNSTILE_SECRET_KEY='test-secret-not-a-real-credential';
+assert.equal((await call('config')).body.enrollment,'turnstile');
+let frame=await api(new Request('https://worker.example/v1/enroll-frame'),env);assert.equal(frame.status,200);assert.ok(frame.headers.get('Content-Security-Policy').includes('frame-ancestors https://afa-start.github.io'));const frameText=await frame.text();assert.ok(frameText.includes(env.TURNSTILE_SITE_KEY));assert.ok(!frameText.includes(env.TURNSTILE_SECRET_KEY));
+let verifiedHost='wrong.example',action='ml_enroll';const redeemed=new Set();
+globalThis.fetch=async (url,opt)=>{assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify');assert.equal(opt.redirect,'manual');assert.equal(opt.body.get('secret'),env.TURNSTILE_SECRET_KEY);const token=opt.body.get('response');const success=!redeemed.has(token);redeemed.add(token);return new Response(JSON.stringify({success,hostname:verifiedHost,action}),{status:200});};
+try{
+ assert.equal((await call('create',groupC,{challenge:'wrong-host'})).status,403);
+ verifiedHost='meine-listen-push.arne-arnold.workers.dev';action='wrong';assert.equal((await call('create',groupC,{challenge:'wrong-action'})).status,403);
+ action='ml_enroll';assert.equal((await call('create',groupC,{challenge:'good'})).status,200);
+ assert.equal((await call('create',randomBytes(32).toString('base64url'),{challenge:'good'})).status,403);
+ for(let n=0;n<4;n++)assert.equal((await call('create',randomBytes(32).toString('base64url'),{challenge:'ok'+n})).status,200);
+ assert.equal((await call('create',randomBytes(32).toString('base64url'),{challenge:'rate-limit'})).status,429);
+}finally{globalThis.fetch=originalFetch;}
+const pairHash=randomBytes(32).toString('base64url'),iv=randomBytes(12).toString('base64url'),ciphertext=randomBytes(59).toString('base64url');
+assert.equal((await call('pair-create',groupC,{hash:pairHash,iv,ciphertext})).status,200);
+const row=db.prepare('SELECT * FROM push_pair_codes').get();assert.equal(row.ciphertext,ciphertext);assert.notEqual(row.group_id,groupC);
+assert.equal((await call('pair-redeem',null,{hash:randomBytes(32).toString('base64url')})).status,404);
+const redeem=await call('pair-redeem',null,{hash:pairHash});assert.equal(redeem.status,200);assert.deepEqual(redeem.body,{iv,ciphertext});assert.equal((await call('pair-redeem',null,{hash:pairHash})).status,404);
+await call('pair-create',groupC,{hash:pairHash,iv,ciphertext});db.prepare('UPDATE push_pair_codes SET expires_at=0').run();assert.equal((await call('pair-redeem',null,{hash:pairHash})).status,404);
+assert.equal((await call('delete-group',groupC,{})).status,200);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_pair_codes').get().n,0);
+console.log('Turnstile verification, quota, encrypted one-time pairing, expiry and deletion OK');
 console.log('Web Push: RFC payload, signature, origin/endpoint validation, group isolation, SQLite, cancellation, delivery lease, retry and deletion OK');

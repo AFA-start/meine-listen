@@ -7,13 +7,16 @@ const tokenRE=/^[A-Za-z0-9_-]{43}$/,safeId=id=>typeof id==='string'&&/^[A-Za-z0-
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(s.length/4)*4,'=')),c=>c.charCodeAt(0));
 const code=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
+const te=new TextEncoder(),td=new TextDecoder(), shortRE=/^[A-Za-z0-9_-]{16}$/;
+async function pairHash(c){return b64(await crypto.subtle.digest('SHA-256',te.encode('ml-pair-id-v1:'+c)));}
+async function pairKey(c){return crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',te.encode('ml-pair-key-v1:'+c)),'AES-GCM',false,['encrypt','decrypt']);}
 function create({getTasks,canSync,onChange}){
- let cfg=null,workerKey=null,reg=null,pushWorkerReady=false,isRegistered=false,deviceCount=0,serviceReady=false,status='',serial=Promise.resolve(),timer=null,refreshing=false;
+ let cfg=null,workerKey=null,reg=null,enrollment='invite',pairing=false,pushWorkerReady=false,isRegistered=false,deviceCount=0,serviceReady=false,status='',serial=Promise.resolve(),timer=null,refreshing=false;
  try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&tokenRE.test(c.token)&&safeId(c.device)){cfg={token:c.token,device:c.device,cache:cleanDates(c.cache),known:cleanKnown(c.known),pending:cleanDates(c.pending)};}}catch{}
  function cleanDates(x){return Object.fromEntries(Object.entries(x||{}).filter(([id,v])=>safeId(id)&&Number.isSafeInteger(v)));}
  function cleanKnown(x){return Object.fromEntries(Object.entries(x||{}).filter(([id,v])=>safeId(id)&&v===true));}
  const supported=official&&'serviceWorker'in navigator&&'PushManager'in root&&'Notification'in root&&isSecureContext;
- const info=()=>({official,supported,connected:!!cfg,registered:isRegistered,deviceCount,serviceReady,canSubscribe:!!(workerKey&&reg&&pushWorkerReady&&serviceReady&&supported),permission:root.Notification?.permission||'unsupported',status});
+ const info=()=>({official,supported,connected:!!cfg,enrollment,pairing,registered:isRegistered,deviceCount,serviceReady,canSubscribe:!!(workerKey&&reg&&pushWorkerReady&&serviceReady&&supported),permission:root.Notification?.permission||'unsupported',status});
  function notify(text){if(text!==undefined)status=text;onChange?.(info());}
  function persist(){if(cfg)localStorage.setItem(KEY,JSON.stringify(cfg));else localStorage.removeItem(KEY);}
  function queue(fn){const job=serial.catch(()=>{}).then(fn);serial=job;return job;}
@@ -79,7 +82,7 @@ function create({getTasks,canSync,onChange}){
   try{
    const j=await request('config',undefined,null);
    workerKey=un64(j.publicKey);if(j.version!==1||workerKey.length!==65||workerKey[0]!==4)throw Error('Ungültiger öffentlicher Push-Schlüssel.');
-   serviceReady=true;
+   serviceReady=true;enrollment=j.enrollment==='turnstile'?'turnstile':'invite';pairing=j.pairing===true;
    if(supported){
     reg=await navigator.serviceWorker.getRegistration();pushWorkerReady=await verifyWorker(reg);
     if(!pushWorkerReady){navigator.serviceWorker.ready.then(async r=>{reg=r;pushWorkerReady=await verifyWorker(r);notify();}).catch(()=>{});}
@@ -87,18 +90,33 @@ function create({getTasks,canSync,onChange}){
    if(cfg)await refresh();else notify('Erinnerungsdienst verfügbar.');if(supported&&!pushWorkerReady)notify('Für Push bitte die App aktualisieren oder neu starten.');
   }catch(e){serviceReady=false;notify('Erinnerungsdienst: '+e.message);}
  }
- async function connect(token,invite){
+ async function connect(token,registration){
   if(cfg)throw Error('Zuerst die aktuelle Gruppe verlassen.');
   if(!tokenRE.test(token))throw Error('Ungültiger Kopplungscode (43 Zeichen).');
   // Server gets only a random capability. User explicitly creates or joins a group.
   const next={token,device:crypto.randomUUID(),cache:{},known:{},pending:{}};
   cfg=next;try{persist();}catch(e){cfg=null;throw Error('Kopplungscode konnte nicht lokal gespeichert werden.');}
   try{
-   const remote=await request(invite!==undefined?'create':'state',invite!==undefined?{invite}:undefined,token);
+   const remote=await request(registration?'create':'state',registration,token);
    next.cache=makeCache(remote.reminders);isRegistered=false;deviceCount=remote.devices?.length||0;persist();tasksChanged();notify('Gruppe verbunden. Jetzt Benachrichtigungen aktivieren.');
   }catch(e){cfg=null;persist();throw e;}
  }
- function createGroup(invite){return queue(()=>connect(code(),invite.trim()));}
+ function createGroup(invite){return queue(()=>connect(code(),{invite:invite.trim()}));}
+ function createPublicGroup(challenge){return queue(()=>connect(code(),{challenge}));}
+ function makePairCode(){return queue(async()=>{
+  if(!cfg||!pairing)throw Error('Kurzzeitkopplung noch nicht verfügbar.');
+  const c=b64(crypto.getRandomValues(new Uint8Array(12))),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pairKey(c),te.encode(cfg.token)));
+  const result=await request('pair-create',{hash:await pairHash(c),iv:b64(iv),ciphertext});
+  return {code:c,expires:result.expires};
+ });}
+ function joinCode(input){const c=input.trim();if(tokenRE.test(c))return joinGroup(c);return queue(async()=>{
+  if(cfg)throw Error('Zuerst die aktuelle Gruppe verlassen.');
+  if(!shortRE.test(c)||!pairing)throw Error('Ungültiger Kopplungscode.');
+  const result=await request('pair-redeem',{hash:await pairHash(c)},null);
+  let token;try{token=td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(result.iv)},await pairKey(c),un64(result.ciphertext)));}catch{throw Error('Kopplungscode konnte nicht entschlüsselt werden. Bitte neuen Code erstellen.');}
+  await connect(token);
+ });}
  function joinGroup(token){return queue(()=>connect(token.trim()));}
  function getCode(){if(!cfg)throw Error('Keine Gruppe verbunden.');return cfg.token;}
  function enable(){
@@ -148,7 +166,7 @@ function create({getTasks,canSync,onChange}){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg)refresh();});
   setInterval(()=>{if(!document.hidden&&cfg)refresh();},60000);
  }
- return {info,at,prepare,refresh,tasksChanged,createGroup,joinGroup,getCode,enable,disable,leave,test,setReminder,cancelReminder};
+ return {info,at,prepare,refresh,tasksChanged,createGroup,createPublicGroup,makePairCode,joinCode,joinGroup,getCode,enable,disable,leave,test,setReminder,cancelReminder};
 }
 root.ListReminder={create};
 })(globalThis);

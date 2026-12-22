@@ -1,6 +1,6 @@
 /* MIT — Meine Listen Web Push service. RFC 8291/8292, Worker-native Web Crypto; no dependencies. */
-const ORIGIN='https://afa-start.github.io';
-const DAY=86400000, MAX_GROUPS=100, MAX_DEVICES=10, MAX_REMINDERS=500;
+const ORIGIN='https://afa-start.github.io', ENROLL_HOST='meine-listen-push.arne-arnold.workers.dev';
+const DAY=86400000, MAX_GROUPS=100, MAX_DEVICES=10, MAX_REMINDERS=500, PAIR_TTL=600000;
 const te=new TextEncoder(), tokenRE=/^[A-Za-z0-9_-]{43}$/, idRE=/^[A-Za-z0-9_-]{1,120}$/;
 const safeId=s=>typeof s==='string'&&idRE.test(s)&&!Object.hasOwn(Object.prototype,s)&&s!=='prototype';
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
@@ -60,6 +60,31 @@ async function body(req){
  try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>8192){await reader.cancel();throw new Error('Request too large');}chunks.push(value);}return JSON.parse(new TextDecoder().decode(concat(...chunks)));}finally{reader.releaseLock();}
 }
 const sql=(db,q,...args)=>args.length?db.prepare(q).bind(...args):db.prepare(q);
+// Keep third-party challenge JavaScript on the Worker origin, away from local tasks and Dropbox grants.
+function turnstileReady(env){return typeof env.TURNSTILE_SITE_KEY==='string'&&/^[A-Za-z0-9_-]{10,100}$/.test(env.TURNSTILE_SITE_KEY)&&typeof env.TURNSTILE_SECRET_KEY==='string'&&env.TURNSTILE_SECRET_KEY.length>=20;}
+async function extraSchema(db){try{await sql(db,'SELECT 1 FROM push_pair_codes LIMIT 1').first();await sql(db,'SELECT 1 FROM push_enroll_limits LIMIT 1').first();return true;}catch{return false;}}
+function challengePage(env){
+ const nonce=b64(crypto.getRandomValues(new Uint8Array(18)));
+ const source=`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sicherheitsprüfung</title><style nonce="${nonce}">body{margin:0;display:grid;place-items:center;min-height:100vh;background:transparent;font:14px system-ui}#challenge{width:100%;max-width:320px}</style><div id="challenge"></div><script nonce="${nonce}">window.onReady=function(){turnstile.render('#challenge',{sitekey:${JSON.stringify(env.TURNSTILE_SITE_KEY)},action:'ml_enroll',size:'flexible',callback:function(token){parent.postMessage({type:'ml-turnstile',token:token},${JSON.stringify(ORIGIN)});},'error-callback':function(){parent.postMessage({type:'ml-turnstile-error'},${JSON.stringify(ORIGIN)});},'expired-callback':function(){parent.postMessage({type:'ml-turnstile-expired'},${JSON.stringify(ORIGIN)});}});};</script><script nonce="${nonce}" src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onReady&render=explicit" async defer></script></html>`;
+ return new Response(source,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com; style-src 'nonce-${nonce}' 'unsafe-inline'; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; frame-ancestors ${ORIGIN}; base-uri 'none'; form-action 'none'`,'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+}
+async function verifyChallenge(env,token,ip){
+ if(!turnstileReady(env)||typeof token!=='string'||!token||token.length>2048)return false;
+ const params=new URLSearchParams({secret:env.TURNSTILE_SECRET_KEY,response:token});if(ip)params.set('remoteip',ip);
+ const r=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',redirect:'manual',body:params});
+ if(!r.ok)return false;const j=await r.json();return j.success===true&&j.hostname===ENROLL_HOST&&j.action==='ml_enroll';
+}
+// Do not retain IP addresses: per-day keyed buckets, with global quota as an additional brake.
+async function reserveEnrollment(env,ip,now=Date.now()){
+ const day=Math.floor(now/DAY),bucket=await hash(env.TURNSTILE_SECRET_KEY+'|'+day+'|'+(ip||'unknown'));
+ const rows=await env.DB.batch([
+  sql(env.DB,'INSERT INTO push_enroll_limits(bucket,day,count) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1', 'global:'+day,day),
+  sql(env.DB,'INSERT INTO push_enroll_limits(bucket,day,count) VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1',bucket,day)
+ ]);
+ const global=await sql(env.DB,'SELECT count FROM push_enroll_limits WHERE bucket=?','global:'+day).first();
+ const local=await sql(env.DB,'SELECT count FROM push_enroll_limits WHERE bucket=?',bucket).first();
+ return global?.count<=30&&local?.count<=5;
+}
 async function state(env,group){
  const rows=await sql(env.DB,'SELECT task_id AS id,due_at AS at FROM push_reminders WHERE group_id=? ORDER BY due_at LIMIT ?',group,MAX_REMINDERS).all();
  const dev=await sql(env.DB,'SELECT device_id AS id FROM push_devices WHERE group_id=?',group).all();
@@ -75,14 +100,28 @@ async function api(req,env){
  if(!ready(env))return err(503,'Erinnerungsdienst ist noch nicht eingerichtet.');
  if(path==='/v1/config'&&req.method==='GET'){
   await sql(env.DB,'SELECT 1 FROM push_groups LIMIT 1').first();
-  return json({version:1,publicKey:env.VAPID_PUBLIC_KEY});
+  const pairing=await extraSchema(env.DB);return json({version:1,publicKey:env.VAPID_PUBLIC_KEY,pairing,enrollment:pairing&&turnstileReady(env)?'turnstile':'invite'});
+ }
+ if(path==='/v1/enroll-frame'&&req.method==='GET'){if(!turnstileReady(env)||!await extraSchema(env.DB))return err(503,'Registrierung derzeit nicht verfügbar.');return challengePage(env);}
+ const db=env.DB;
+ if(path==='/v1/pair-redeem'&&req.method==='POST'){
+  let data;try{data=await body(req);}catch{return err(400,'Ungültige Anfrage.');}
+  if(!tokenRE.test(data?.hash||''))return err(400,'Ungültiger Kopplungscode.');
+  const row=await sql(db,'DELETE FROM push_pair_codes WHERE code_hash=? AND expires_at>? RETURNING iv,ciphertext',data.hash,Date.now()).first();
+  return row?json(row):err(404,'Kopplungscode ungültig, abgelaufen oder bereits verwendet.');
  }
  const auth=req.headers.get('Authorization')||'',token=auth.startsWith('Bearer ')?auth.slice(7):'';
  if(!tokenRE.test(token))return err(401,'Anmeldung an der Erinnerungsgruppe erforderlich.');
- const group=await hash(token),db=env.DB;
+ const group=await hash(token);
  if(path==='/v1/create'&&req.method==='POST'){
   let data;try{data=await body(req);}catch{return err(400,'Ungültige Anfrage.');}
-  if(!await same(data?.invite,env.ENROLLMENT_CODE))return err(403,'Einladungscode ist ungültig.');
+  if(!await same(data?.invite,env.ENROLLMENT_CODE)){
+   if(!data?.challenge)return err(403,'Einladungscode ist ungültig.');
+   if(!turnstileReady(env)||!await extraSchema(db))return err(503,'Öffentliche Registrierung noch nicht eingerichtet.');
+   const ip=req.headers.get('CF-Connecting-IP')||'';
+   if(!await verifyChallenge(env,data.challenge,ip))return err(403,'Sicherheitsprüfung nicht bestanden. Bitte erneut versuchen.');
+   if(!await reserveEnrollment(env,ip))return err(429,'Registrierungslimit erreicht. Bitte morgen erneut versuchen.');
+  }
   // The quota check and INSERT occur in one statement, including concurrent registrations.
   await sql(db,'INSERT OR IGNORE INTO push_groups(id,created_at) SELECT ?,? WHERE (SELECT COUNT(*) FROM push_groups)<?',group,Date.now(),MAX_GROUPS).run();
   if(!await sql(db,'SELECT id FROM push_groups WHERE id=?',group).first())return err(429,'Beta-Gruppenlimit erreicht.');
@@ -92,6 +131,13 @@ async function api(req,env){
  if(path==='/v1/state'&&req.method==='GET')return json(await state(env,group));
  if(req.method!=='POST')return err(404,'Pfad nicht gefunden.');
  let data;try{data=await body(req);}catch{return err(400,'Ungültige Anfrage.');}
+ if(path==='/v1/pair-create'){
+  const {hash:codeHash,iv,ciphertext}=data||{};
+  if(!tokenRE.test(codeHash||'')||!/^[-_A-Za-z0-9]{16}$/.test(iv||'')||!/^[-_A-Za-z0-9]{79}$/.test(ciphertext||''))return err(400,'Ungültige Kopplungsdaten.');
+  const expires=Date.now()+PAIR_TTL;
+  await sql(db,'INSERT INTO push_pair_codes(group_id,code_hash,iv,ciphertext,expires_at) VALUES(?,?,?,?,?) ON CONFLICT(group_id) DO UPDATE SET code_hash=excluded.code_hash,iv=excluded.iv,ciphertext=excluded.ciphertext,expires_at=excluded.expires_at',group,codeHash,iv,ciphertext,expires).run();
+  return json({expires});
+ }
  if(path==='/v1/reminder'){
   const {id,at}=data||{};if(!safeId(id)||!Number.isSafeInteger(at)||at<Date.now()-DAY||at>Date.now()+5*366*DAY)return err(400,'Ungültiger Erinnerungszeitpunkt.');
   await sql(db,'INSERT INTO push_reminders(group_id,task_id,due_at) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM push_reminders WHERE group_id=?)<? OR EXISTS(SELECT 1 FROM push_reminders WHERE group_id=? AND task_id=?) ON CONFLICT(group_id,task_id) DO UPDATE SET due_at=excluded.due_at',group,id,at,group,MAX_REMINDERS,group,id).run();
@@ -132,6 +178,7 @@ async function api(req,env){
  }
  if(path==='/v1/delete-group'){
   // Explicit deletes also work if foreign-key cascades are disabled.
+  if(await extraSchema(db))await sql(db,'DELETE FROM push_pair_codes WHERE group_id=?',group).run();
   await db.batch([sql(db,'DELETE FROM push_deliveries WHERE group_id=?',group),sql(db,'DELETE FROM push_devices WHERE group_id=?',group),sql(db,'DELETE FROM push_reminders WHERE group_id=?',group),sql(db,'DELETE FROM push_groups WHERE id=?',group)]);
   return json({ok:true});
  }
@@ -165,6 +212,7 @@ async function runCron(env,now=Date.now()){
  // Daily bounded retention of past reminders/delivery bookkeeping.
  if(new Date(now).getUTCMinutes()===0&&new Date(now).getUTCHours()===3){
   await db.batch([sql(db,'DELETE FROM push_deliveries WHERE due_at<?',now-30*DAY),sql(db,'DELETE FROM push_reminders WHERE due_at<?',now-30*DAY)]);
+  if(await extraSchema(db))await db.batch([sql(db,'DELETE FROM push_pair_codes WHERE expires_at<=?',now),sql(db,'DELETE FROM push_enroll_limits WHERE day<?',Math.floor(now/DAY)-1)]);
  }
 }
 export {allowedEndpoint, validSubscription, encryptPayload, vapid, api, runCron};

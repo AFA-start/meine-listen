@@ -65,8 +65,27 @@ async function call(host,path,body,arg){
  let r=await request();
  // 401 means the request was not authorized; refresh and retry once, not indefinitely.
  if(r.status===401){h.Authorization='Bearer '+await access(true);r=await request();}
- if(!r.ok)throw Error('Dropbox: HTTP '+r.status+(r.status===401?' – bitte erneut anmelden.':''));
+ if(!r.ok){const j=await r.json().catch(()=>null);const e=Error('Dropbox: HTTP '+r.status+(r.status===401?' – bitte erneut anmelden.':''));e.status=r.status;e.dropboxTag=typeof j?.error_summary==='string'?j.error_summary.split('/').slice(0,2).join('/'):'';throw e;}
  return r.json();
+}
+// Optional pairing file, separate from tasks, journals, histories and local backups.
+const reminderPath='/ml-reminder-group-v1.json',reminderTokenRE=/^[A-Za-z0-9_-]{43}$/;
+async function readReminderLink(){
+ if(!token||starting)throw Error('Bitte zuerst bei Dropbox anmelden.');
+ let j;try{j=await call(content,'files/download',undefined,{path:reminderPath});}catch(e){if(e.status===409&&e.dropboxTag==='path/not_found')return null;throw e;}
+ if(j?.version!==1||!reminderTokenRE.test(j.token||''))throw Error('Ungültige Kopplungsdatei in Dropbox.');return j.token;
+}
+async function saveReminderLink(groupToken){
+ if(!token||starting||!reminderTokenRE.test(groupToken||''))throw Error('Dropbox oder Erinnerungsgruppe nicht verbunden.');
+ try{await call(content,'files/upload',JSON.stringify({version:1,token:groupToken}),{path:reminderPath,mode:'add',autorename:false,mute:true,strict_conflict:true});}
+ catch(e){if(e.status!==409||e.dropboxTag!=='path/conflict')throw e;const existing=await readReminderLink();if(existing!==groupToken)throw Error('Dropbox enthält bereits eine andere Erinnerungsgruppe. Sie wurde nicht überschrieben.');}
+ return true;
+}
+async function removeReminderLink(){
+ if(!token||starting)throw Error('Bitte zuerst bei Dropbox anmelden.');
+ let meta;try{meta=await call(api,'files/get_metadata',{path:reminderPath});}catch(e){if(e.status===409&&e.dropboxTag==='path/not_found')return false;throw e;}
+ if(meta?.['.tag']!=='file'||typeof meta.rev!=='string')throw Error('Kopplungsdatei konnte nicht sicher entfernt werden.');
+ await call(api,'files/delete_v2',{path:reminderPath,parent_rev:meta.rev});return true;
 }
 async function download(item){const j=await call(content,'files/download',undefined,{path:item.id});if(j.version!==1||!Array.isArray(j.ops)||!j.ops.every(core.validate))throw Error('Ungültige Änderungsdatei');return j.ops;}
 async function sync(){if(starting||busy||!token)return;if(!navigator.onLine){notify('Dropbox offline – wartet auf Verbindung');return;}if(!adapter.canApply())return;busy=true;notify('Synchronisiere …');try{await access();const account=client+':'+token.account;if(meta.account&&meta.account!==account)throw Error('Anderes Konto! Lokale Daten bleiben getrennt.');let j=await call(api,'files/list_folder',{path:'',recursive:false,limit:2000}),items=[...j.entries];while(j.has_more){j=await call(api,'files/list_folder/continue',{cursor:j.cursor});items.push(...j.entries);}
@@ -82,5 +101,5 @@ async function start(){try{const q=new URLSearchParams(location.search);if(q.has
 function logout(){if(busy){notify('Synchronisierung läuft – bitte danach trennen');return;}clearAuth();notify('Nicht verbunden');}
 window.addEventListener('storage',e=>{if((e.key===refreshKey||e.key===null)&&token?.refresh){const stored=read(localStorage,refreshKey);if(stored?.refresh!==token.refresh){token=null;clearTimeout(timer);notify('Nicht verbunden');}}});
 window.addEventListener('online',sync);window.addEventListener('focus',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden)sync()},30000);
-return {capture,login,logout,sync,start,get client(){return client},get defaultClient(){return defaultClient},get remember(){return token?.remember!==false},get lockedClient(){return !!meta.account},get status(){return status}};
+return {capture,login,logout,sync,start,readReminderLink,saveReminderLink,removeReminderLink,get connected(){return !!token&&!starting},get client(){return client},get defaultClient(){return defaultClient},get remember(){return token?.remember!==false},get lockedClient(){return !!meta.account},get status(){return status}};
 }

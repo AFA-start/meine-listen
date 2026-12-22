@@ -30,3 +30,18 @@ CREATE TABLE IF NOT EXISTS push_deliveries (
   PRIMARY KEY (group_id, task_id, due_at, device_id)
 );
 CREATE INDEX IF NOT EXISTS push_delivery_age ON push_deliveries(due_at);
+-- Additive migration: existing groups, subscriptions and schedules are untouched.
+CREATE TABLE IF NOT EXISTS push_pair_codes (
+ group_id TEXT PRIMARY KEY REFERENCES push_groups(id) ON DELETE CASCADE,
+ code_hash TEXT NOT NULL UNIQUE,
+ iv TEXT NOT NULL,
+ ciphertext TEXT NOT NULL,
+ expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_pair_expiry ON push_pair_codes(expires_at);
+CREATE TABLE IF NOT EXISTS push_enroll_limits (
+ bucket TEXT PRIMARY KEY,
+ day INTEGER NOT NULL,
+ count INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_enroll_day ON push_enroll_limits(day);
