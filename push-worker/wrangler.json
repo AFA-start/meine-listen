@@ -1,0 +1,21 @@
+{
+  "name": "meine-listen-push",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meine-listen-reminders",
+      "database_id": "0dd5d672-a5b0-4e9e-8029-3acc4226af4f"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": false
+  }
+}

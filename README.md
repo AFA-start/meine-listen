@@ -8,7 +8,7 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 [**App jetzt öffnen**](https://afa-start.github.io/meine-listen/index.html) · [Fehler melden und Ideen vorschlagen](https://github.com/AFA-start/meine-listen/issues) · [MIT-Lizenz](LICENSE)
 
-**Entwicklungsstand:** 0.4.10 Beta – derzeit im Praxistest.
+**Entwicklungsstand:** 0.5.0 Beta – derzeit im Praxistest.
 
 ![Meine Listen unter Windows – Aufgabenlisten, erledigte Aufgaben und individuelles Hintergrundbild](screenshot.webp)
 
@@ -16,11 +16,12 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 
 ## Datenschutz und Sicherheit
 
-- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher (ab 0.4.10 in IndexedDB, bei fehlender Unterstützung weiterhin in LocalStorage).
+- **Ohne Dropbox:** Listen und Aufgaben bleiben im lokalen Browserspeicher (ab 0.4.10 in IndexedDB, bei fehlender Unterstützung weiterhin in LocalStorage). Bei optional aktivierten Terminerinnerungen werden nur die nachfolgend genannten Erinnerungsdaten separat übertragen.
 - **Mit Dropbox:** Die Synchronisierungsdaten liegen in deinem privaten Dropbox-Anwendungsordner, nicht im öffentlichen GitHub-Repository.
 - Die Anmeldung nutzt OAuth 2.0 mit PKCE. Ein App-Secret ist nicht erforderlich.
 - Der App-Key ist eine öffentliche Anwendungskennung, kein Passwort und kein Zugriffstoken. Für die offizielle GitHub-Pages-Version ist eine gemeinsame öffentliche Anwendungskennung voreingestellt. Ein eigener App-Key bleibt optional.
 - Bei dauerhafter Anmeldung speichert die App einen Refresh-Token getrennt von den Aufgabendaten im lokalen Browserspeicher und erneuert kurzlebige Zugriffstokens automatisch. Der Refresh-Token wird nicht in Backups oder Exporten gespeichert. JavaScript derselben Website-Origin kann auf den Browserspeicher zugreifen; nutze diese Option deshalb nur auf vertrauenswürdigen Geräten. Ohne die Option gilt die Anmeldung nur für die Browsersitzung. „Verbindung trennen“ löscht die gespeicherten Zugangsdaten auf diesem Gerät. Den Dropbox-Zugriff kannst du zusätzlich in deinem Dropbox-Konto widerrufen.
+- **Optionale Web-Push-Erinnerungen (Beta):** Cloudflare speichert zufällige Gruppen-/Gerätekennungen, Aufgaben-IDs, Zeitpunkte und Push-Abonnements; keine Aufgabentitel, Listeninhalte oder Dropbox-Zugangsdaten. Der Kopplungscode ist ein geheimer Zugang zur Erinnerungsgruppe und bleibt auf verbundenen Geräten im lokalen Browserspeicher; nur mit vertrauenswürdigen Geräten teilen. Der jeweilige Push-Dienst vermittelt verschlüsselte Benachrichtigungen. Ein Gerät kann den Aufgabentitel aus seinem lokalen Datenbestand anzeigen. Die Erinnerungsdatenbank ist in der EU eingerichtet, die Worker-Ausführung und Push-Dienste können an anderen Standorten erfolgen. Die Gruppe lässt sich in den Einstellungen löschen.
 - Lösche den Browserspeicher nicht unbedacht. Sichere deine Aufgaben regelmäßig über **Einstellungen → Daten exportieren (JSON)**.
 
 ## Funktionen
@@ -37,8 +38,9 @@ Die App läuft als Progressive Web App (PWA) unter Windows, Linux, macOS, iOS/iP
 - Optionale automatische lokale Sicherung in einen gewählten Ordner (unterstützte Browser), Schutz vor automatischer Speicherbereinigung und Backup-Hinweis.
 - Optionales PowerShell-Werkzeug für den Umstieg von Microsoft To Do.
 - Optionale geräteübergreifende Dropbox-Synchronisierung, einschließlich Hintergrundbildern.
+- Optionale einmalige Terminerinnerungen mit Web Push, auch bei geschlossener App (0.5.0 Beta; Einladung erforderlich).
 
-Auf komplexe Terminplanung, Erinnerungen, ausführliche Aufgabenbeschreibungen und Unteraufgaben wird derzeit bewusst verzichtet.
+Auf komplexe Terminplanung, wiederkehrende Erinnerungen, ausführliche Aufgabenbeschreibungen und Unteraufgaben wird derzeit bewusst verzichtet.
 
 ## App starten und installieren
 
@@ -77,6 +79,22 @@ Die manuelle Listenreihenfolge wird separat in JSON-Dateien mit dem Präfix `ml-
 Statt einer ständig überschriebenen zentralen Datei verwendet Meine Listen einzelne JSON-Änderungsdateien. Die App führt Änderungen verschiedener Geräte zusammen. Bei einer gleichzeitigen Änderung desselben Aufgabenfelds entscheidet eine deterministische Versionskennung.
 
 Offline vorgenommene Änderungen werden nach Wiederherstellung der Verbindung übertragen, sofern der Dropbox-Zugriff nicht widerrufen wurde. Mit dauerhafter Anmeldung werden abgelaufene Zugriffstokens automatisch erneuert. Weitere Details: [SYNC.md](SYNC.md).
+
+## Terminerinnerungen (Web Push, optional)
+
+Die offizielle Ausgabe von Meine Listen unterstützt ab 0.5.0 einmalige Terminerinnerungen. Voraussetzung ist der eingerichtete Cloudflare-Erinnerungsdienst; die Beta ist auf Einladung verfügbar. Vorhandene Aufgaben und Dropbox-Synchronisierung funktionieren auch ohne den Dienst.
+
+1. Öffne **Einstellungen → Erinnerungen & Benachrichtigungen**. Erstelle mit einem Einladungscode eine private Erinnerungsgruppe oder verbinde dich über den geheimen Kopplungscode mit einer bestehenden Gruppe.
+2. Aktiviere **Benachrichtigungen** auf jedem gewünschten Gerät und bestätige die Systemabfrage. Unter iOS/iPadOS muss die Web-App auf dem Home-Bildschirm installiert und von dort gestartet sein.
+3. Sende zunächst eine Testbenachrichtigung.
+4. Öffne eine Aufgabe, wähle **Erinnerung hinzufügen** und lege Datum und Uhrzeit fest. Der Erinnerungszeitpunkt wird erst nach Bestätigung durch den Server als gespeichert angezeigt.
+5. Verbinde weitere Geräte mit demselben Kopplungscode. Für die vollständigen Aufgaben auf allen Geräten weiterhin dasselbe Dropbox-Konto verwenden.
+
+Erinnerungen werden separat und nicht als Dropbox-Änderungsdateien verwaltet. Dadurch bleibt die bestehende Datenstruktur kompatibel. Ein Gerät, auf dem die Aufgabe noch nicht vorhanden ist, erhält eine allgemeine Benachrichtigung. Terminerstellung, Änderung und manuelles Entfernen benötigen Internetzugang. Beim Erledigen/Löschen einer bekannten Aufgabe wird die Erinnerung abgebrochen, sobald ein verbundenes Gerät die Änderung lokal gespeichert hat und den Dienst erreicht. Offline-Änderungen können eine bereits geplante Meldung deshalb nicht sofort stoppen. Eine noch nicht synchronisierte Aufgabe kann nicht zuverlässig auf einem anderen Gerät vollständig angezeigt werden.
+
+Die minutengenaue Planung und Zustellung sind Best Effort; Systemberechtigungen, Fokus-Modus, fehlendes Internet, Cloudflare-Limits oder andere Zustellprobleme können Erinnerungen verzögern oder verhindern. Nur Geräte mit aktivem Push-Abonnement erhalten Meldungen. Bei älteren App-Versionen wird das Erledigen/Löschen erst dann an den Erinnerungsdienst übermittelt, wenn ein verbundenes Gerät ab 0.5.0 die Änderung erkannt hat. Bereits fällige Erinnerungsdaten werden nach 30 Tagen bereinigt; Zustellversuche erfolgen bis zu 24 Stunden nach dem Termin, Push-Dienste können Nachrichten zusätzlich innerhalb ihres TTL puffern.
+
+Die bisherigen JSON-Datensicherungen umfassen weiterhin Aufgaben und Listen, aber nicht die separat im Erinnerungsdienst gespeicherten Termine oder den Kopplungscode. Bewahre den Code bei Bedarf in deinem Passwortmanager auf. Über die Einstellungen kannst du Push auf einem Gerät abstellen, ein Gerät von der Gruppe trennen oder die gesamte Gruppe samt Erinnerungsdaten löschen. Die Bedienungs- und Betreiberhinweise finden sich in [PUSH.md](PUSH.md).
 
 ## Umstieg von Microsoft To Do
 
@@ -149,6 +167,7 @@ Für den lokalen Test öffne `http://localhost:8000/index.html`. Für die Dropbo
 | `test-dropbox.cjs` | Simulierte Tests für Anmeldung und Token-Erneuerung |
 | `sync-core.js` | Zusammenführen von Änderungen |
 | `storage-core.js`, `test-storage.cjs` | Lokale Datenbank, Migration und simulierte Speichertests |
+| `reminders.js`, `push-worker/` | Optionaler Erinnerungsdienst, Web-Push-Backend und Deployment |
 | `manifest.webmanifest`, `sw.js` | Installation als PWA und Offline-Funktion |
 | `test-sync.cjs` | Automatisierte Tests der Zusammenführungslogik |
 | `import-core.js`, `test-import.cjs` | JSON-Import und automatisierte Importtests |
@@ -162,6 +181,8 @@ node test-sync.cjs
 node test-import.cjs
 node test-dropbox.cjs
 node test-storage.cjs
+node test-reminders.cjs
+node push-worker/test.mjs # Node.js 22+ mit SQLite
 ```
 
 ## Feedback und Mitarbeit
