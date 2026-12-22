@@ -14,37 +14,41 @@ function allowedEndpoint(value){
 }
 function validSubscription(s){try{return !!s&&allowedEndpoint(s.endpoint)&&typeof s.keys?.p256dh==='string'&&/^[A-Za-z0-9_-]{87}$/.test(s.keys.p256dh)&&un64(s.keys.p256dh).length===65&&un64(s.keys.p256dh)[0]===4&&typeof s.keys?.auth==='string'&&/^[A-Za-z0-9_-]{22}$/.test(s.keys.auth)&&un64(s.keys.auth).length===16;}catch{return false;}}
 function ready(env){try{return !!env.DB&&typeof env.VAPID_PUBLIC_KEY==='string'&&/^[A-Za-z0-9_-]{87}$/.test(env.VAPID_PUBLIC_KEY)&&un64(env.VAPID_PUBLIC_KEY)[0]===4&&tokenRE.test(env.VAPID_PRIVATE_KEY||'')&&/^mailto:[^\s@]+@[^\s@]+$/.test(env.VAPID_SUBJECT||'')&&typeof env.ENROLLMENT_CODE==='string'&&env.ENROLLMENT_CODE.length>=20;}catch{return false;}}
+// Diagnostic stages deliberately omit endpoints, keys, payloads and exception messages.
+async function step(name,fn){try{return await fn();}catch(e){console.error('Push diagnostic:',name,e?.name||'Error');throw e;}}
 async function hkdf(ikm,salt,info,n){const k=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},k,n*8));}
 async function encryptPayload(subscription,payload){
  const ua=un64(subscription.p256dh),auth=un64(subscription.auth);
- const ephemeral=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);
- const as=new Uint8Array(await crypto.subtle.exportKey('raw',ephemeral.publicKey));
- const recipient=await crypto.subtle.importKey('raw',ua,{name:'ECDH',namedCurve:'P-256'},false,[]);
- const shared=await crypto.subtle.deriveBits({name:'ECDH',public:recipient},ephemeral.privateKey,256);
- const ikm=await hkdf(shared,auth,concat(te.encode('WebPush: info\0'),ua,as),32);
+ const ephemeral=await step('ecdh-generate',()=>crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']));
+ const as=new Uint8Array(await step('ecdh-export',()=>crypto.subtle.exportKey('raw',ephemeral.publicKey)));
+ const recipient=await step('ecdh-import',()=>crypto.subtle.importKey('raw',ua,{name:'ECDH',namedCurve:'P-256'},false,[]));
+ const shared=await step('ecdh-derive',()=>crypto.subtle.deriveBits({name:'ECDH',public:recipient},ephemeral.privateKey,256));
+ const ikm=await step('hkdf-ikm',()=>hkdf(shared,auth,concat(te.encode('WebPush: info\0'),ua,as),32));
  const salt=crypto.getRandomValues(new Uint8Array(16));
- const key=await hkdf(ikm,salt,te.encode('Content-Encoding: aes128gcm\0'),16);
- const nonce=await hkdf(ikm,salt,te.encode('Content-Encoding: nonce\0'),12);
- const aes=await crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']);
+ const key=await step('hkdf-content-key',()=>hkdf(ikm,salt,te.encode('Content-Encoding: aes128gcm\0'),16));
+ const nonce=await step('hkdf-nonce',()=>hkdf(ikm,salt,te.encode('Content-Encoding: nonce\0'),12));
+ const aes=await step('aes-import',()=>crypto.subtle.importKey('raw',key,'AES-GCM',false,['encrypt']));
  const plain=concat(te.encode(JSON.stringify(payload)),new Uint8Array([2]));
  if(plain.length+16>4096)throw Error('Payload too large');
- const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,tagLength:128},aes,plain);
+ const encrypted=await step('aes-encrypt',()=>crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,tagLength:128},aes,plain));
  const header=new Uint8Array(21);header.set(salt);new DataView(header.buffer).setUint32(16,4096);header[20]=as.length;
  return concat(header,as,encrypted);
 }
 async function vapid(env,endpoint){
  const pub=un64(env.VAPID_PUBLIC_KEY);
- const key=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64(pub.slice(1,33)),y:b64(pub.slice(33)),d:env.VAPID_PRIVATE_KEY,ext:false},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
+ const key=await step('vapid-import',()=>crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:b64(pub.slice(1,33)),y:b64(pub.slice(33)),d:env.VAPID_PRIVATE_KEY,ext:false},{name:'ECDSA',namedCurve:'P-256'},false,['sign']));
  const parts=b64(te.encode(JSON.stringify({typ:'JWT',alg:'ES256'})))+'.'+b64(te.encode(JSON.stringify({aud:new URL(endpoint).origin,exp:Math.floor(Date.now()/1000)+3600,sub:env.VAPID_SUBJECT})));
- const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,te.encode(parts));
+ const signature=await step('vapid-sign',()=>crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,te.encode(parts)));
  return 'vapid t='+parts+'.'+b64(signature)+', k='+env.VAPID_PUBLIC_KEY;
 }
 async function sendPush(env,device,payload,ttl=3600){
  if(!allowedEndpoint(device.endpoint))throw Error('Invalid endpoint');
- const [body,authorization]=await Promise.all([encryptPayload(device,payload),vapid(env,device.endpoint)]);
+ const [body,authorization]=await Promise.all([step('encrypt',()=>encryptPayload(device,payload)),step('vapid',()=>vapid(env,device.endpoint))]);
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
-  const r=await fetch(device.endpoint,{method:'POST',redirect:'error',signal:controller.signal,headers:{Authorization:authorization,'Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',TTL:String(ttl),Urgency:'normal'},body});
+  // Workers with older compatibility dates do not support redirect:'error'.
+  // Manual redirects are never followed; a 3xx is an unsuccessful delivery.
+  const r=await step('push-fetch',()=>fetch(device.endpoint,{method:'POST',redirect:'manual',signal:controller.signal,headers:{Authorization:authorization,'Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',TTL:String(ttl),Urgency:'normal'},body}));
   if(r.body)await r.body.cancel().catch(()=>{});return {ok:r.ok,status:r.status};
  }finally{clearTimeout(timeout);}
 }
@@ -119,9 +123,9 @@ async function api(req,env){
  }
  if(path==='/v1/test'){
   if(!safeId(data?.id))return err(400,'Ungültiges Gerät.');
-  const device=await sql(db,'UPDATE push_devices SET last_test=? WHERE group_id=? AND device_id=? AND last_test<? RETURNING *',Date.now(),group,data.id,Date.now()-60000).first();
+  const device=await step('test-device-claim',()=>sql(db,'UPDATE push_devices SET last_test=? WHERE group_id=? AND device_id=? AND last_test<? RETURNING *',Date.now(),group,data.id,Date.now()-60000).first());
   if(!device)return err(429,'Gerät noch nicht registriert oder Test erst vor Kurzem gesendet.');
-  const r=await sendPush(env,device,{kind:'test'},60);
+  const r=await step('test-send',()=>sendPush(env,device,{kind:'test'},60));
   if(r.status===404||r.status===410){await removeDevice(env,group,data.id,device.endpoint);return err(410,'Push-Abonnement abgelaufen. Bitte erneut aktivieren.');}
   if(!r.ok)return err(502,'Push-Dienst hat den Test abgelehnt (HTTP '+r.status+').');
   return json({ok:true});

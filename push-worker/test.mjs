@@ -55,7 +55,7 @@ assert.equal((await call('cancel',groupA,{id:'task-1',at:due-1})).status,200);
 assert.equal((await call('state',groupA)).body.reminders.length,1);
 const sent=[];let code=201;
 const originalFetch=globalThis.fetch;
-globalThis.fetch=async(url,options)=>{assert.equal(url,endpoint);assert.equal(options.redirect,'error');assert.equal(options.headers['Content-Encoding'],'aes128gcm');sent.push(decrypt(options.body));return new Response(null,{status:code});};
+globalThis.fetch=async(url,options)=>{assert.equal(url,endpoint);assert.equal(options.redirect,'manual');assert.equal(options.headers['Content-Encoding'],'aes128gcm');sent.push(decrypt(options.body));return new Response(null,{status:code});};
 try{
  await runCron(env,now);assert.equal(sent.length,1);assert.deepEqual(sent[0],{kind:'reminder',id:'task-1',at:due});
  await runCron(env,now+60000);assert.equal(sent.length,1,'already sent not repeated');
@@ -67,6 +67,7 @@ try{
  assert.equal((await call('test',groupA,{id:'dev-1'})).status,200);
  assert.equal(sent.at(-1).kind,'test');
  assert.equal((await call('test',groupA,{id:'dev-1'})).status,429);
+ db.prepare('UPDATE push_devices SET last_test=0 WHERE device_id=?').run('dev-1');code=302;assert.equal((await call('test',groupA,{id:'dev-1'})).status,502,'redirect response rejected without following');
  assert.equal((await call('reminder',groupA,{id:'task-3',at:due})).status,200);
  code=410;await runCron(env,now);assert.deepEqual((await call('state',groupA)).body.devices,[]);
  assert.equal((await call('delete-group',groupA,{})).status,200);assert.equal((await call('state',groupA)).status,401);
